@@ -1,6 +1,6 @@
 {
   "name": "Folio & Thesis",
-  "description": "Editorial academic research studio for multi-PDF extraction, hierarchical categorization, search-grounded citation links, abstract drafting, and coordinate-precise thesis refinement.",
+  "description": "100% offline cross-platform Flutter academic studio powered by local Ollama and on-device PDF extraction for hierarchical categorization, citation organization, abstract drafting, and coordinate-exact thesis refinement.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }

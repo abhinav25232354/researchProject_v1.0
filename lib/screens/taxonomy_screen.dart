@@ -198,11 +198,19 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
                 segments: [
                   ButtonSegment(
                     value: 0,
-                    label: Text('Categories (${filteredCats.length})'),
+                    label: Text(
+                      'Categories (${filteredCats.length})',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   ButtonSegment(
                     value: 1,
-                    label: Text(activeSub?.title ?? 'Details & Sources'),
+                    label: Text(
+                      activeSub?.title ?? 'Details & Sources',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ],
                 selected: {_mobilePaneIndex},
