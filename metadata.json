@@ -1,0 +1,6 @@
+{
+  "name": "Folio & Thesis",
+  "description": "Editorial academic research studio for multi-PDF extraction, hierarchical categorization, search-grounded citation links, abstract drafting, and coordinate-precise thesis refinement.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
