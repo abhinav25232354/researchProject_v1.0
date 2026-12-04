@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/material.dart';
 import 'screens/abstract_screen.dart';
 import 'screens/documents_screen.dart';
@@ -12,6 +14,12 @@ import 'widgets/adaptive_shell.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  FlutterError.onError = (details) => FlutterError.presentError(details);
+  ErrorWidget.builder = (_) => const SizedBox.shrink();
+  PlatformDispatcher.instance.onError = (error, stackTrace) {
+    debugPrint('Folio & Thesis: uncaught platform error: $error\n$stackTrace');
+    return true;
+  };
   runApp(const FolioThesisApp());
 }
 
@@ -33,7 +41,9 @@ class _FolioThesisAppState extends State<FolioThesisApp> {
       ollamaService: OllamaService(),
       storage: WorkspaceStorage(),
     );
-    _controller.init();
+    unawaited(_controller.init().catchError((Object error, StackTrace stack) {
+      debugPrint('Folio & Thesis: startup failed: $error\n$stack');
+    }));
   }
 
   @override

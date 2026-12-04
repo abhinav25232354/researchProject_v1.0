@@ -134,7 +134,7 @@ class _AbstractScreenState extends State<AbstractScreen> {
                       style: FilledButton.styleFrom(
                         backgroundColor: EditorialColors.lapis,
                         foregroundColor: Colors.white,
-                        minimumSize: Size(isNarrow ? double.infinity : 0, 44),
+                        minimumSize: const Size(0, 44),
                       ),
                     ),
                   ],
@@ -182,6 +182,7 @@ class _AbstractScreenState extends State<AbstractScreen> {
                                     c.documents.firstWhere((d) => d.id == val);
                                 c.updateAbstractSource(doc.id, doc.fullText);
                               }
+                              setState(() {});
                             },
                             items: [
                               const DropdownMenuItem(
@@ -214,7 +215,10 @@ class _AbstractScreenState extends State<AbstractScreen> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: _textController,
-                  onChanged: (v) => c.updateAbstractSource('custom', v),
+                  onChanged: (v) {
+                    c.updateAbstractSource('custom', v);
+                    setState(() {});
+                  },
                   maxLines: isDesktop ? 18 : 10,
                   style: EditorialTheme.proseStyle(fontSize: 14),
                   decoration: const InputDecoration(

@@ -40,12 +40,22 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       builder: (context, constraints) {
         final isDesktop = constraints.maxWidth >= 960;
         final isNarrow = constraints.maxWidth < 600;
+        final compactHeight = constraints.maxHeight < 560;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildTopCards(context, c, docs.length, totalPages, totalWords,
-                isDesktop, isNarrow),
+            if (compactHeight)
+              SizedBox(
+                height: constraints.maxHeight * 0.42,
+                child: SingleChildScrollView(
+                  child: _buildTopCards(context, c, docs.length, totalPages,
+                      totalWords, isDesktop, isNarrow),
+                ),
+              )
+            else
+              _buildTopCards(context, c, docs.length, totalPages, totalWords,
+                  isDesktop, isNarrow),
             const SizedBox(height: 16),
             if (docs.isEmpty)
               Expanded(child: _buildEmptyState(context))
@@ -55,7 +65,9 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                   segments: [
                     ButtonSegment(
                       value: 0,
-                      label: Text('Documents (${docs.length})'),
+                      label: Text(isNarrow
+                          ? 'Files (${docs.length})'
+                          : 'Documents (${docs.length})'),
                     ),
                     const ButtonSegment(
                       value: 1,
@@ -158,7 +170,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
               style: FilledButton.styleFrom(
                 backgroundColor: EditorialColors.lapis,
                 foregroundColor: Colors.white,
-                minimumSize: Size(isNarrow ? double.infinity : 0, 44),
+                minimumSize: const Size(0, 44),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -230,15 +242,13 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     );
 
     if (isDesktop) {
-      return IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(flex: 8, child: uploadCard),
-            const SizedBox(width: 20),
-            Expanded(flex: 4, child: corpusCard),
-          ],
-        ),
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(flex: 8, child: uploadCard),
+          const SizedBox(width: 20),
+          Expanded(flex: 4, child: corpusCard),
+        ],
       );
     }
 
@@ -253,32 +263,34 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   }
 
   Widget _buildEmptyState(BuildContext context) {
-    return Card(
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.menu_book_outlined,
-                  size: 36, color: EditorialColors.inkMuted),
-              const SizedBox(height: 12),
-              Text(
-                'No Research PDFs Loaded Yet',
-                style: Theme.of(context).textTheme.titleLarge,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Select one or more PDF files above to extract text, organize findings into categories, draft an abstract, or refine a thesis.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: EditorialColors.inkMuted,
-                  height: 1.5,
+    return SingleChildScrollView(
+      child: Card(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.menu_book_outlined,
+                    size: 36, color: EditorialColors.inkMuted),
+                const SizedBox(height: 12),
+                Text(
+                  'No Research PDFs Loaded Yet',
+                  style: Theme.of(context).textTheme.titleLarge,
+                  textAlign: TextAlign.center,
                 ),
-              ),
-            ],
+                const SizedBox(height: 8),
+                const Text(
+                  'Select one or more PDF files above to extract text, organize findings into categories, draft an abstract, or refine a thesis.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: EditorialColors.inkMuted,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

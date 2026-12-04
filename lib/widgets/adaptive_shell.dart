@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import '../models/research_models.dart';
 import '../state/workspace_controller.dart';
 import '../theme/editorial_theme.dart';
-import 'notice_dialog.dart';
 
 class AdaptiveShell extends StatefulWidget {
   final WorkspaceController controller;
@@ -20,54 +19,12 @@ class AdaptiveShell extends StatefulWidget {
 }
 
 class _AdaptiveShellState extends State<AdaptiveShell> {
-  bool _showingNotice = false;
-
   static const _destinations = [
     (label: 'Documents', shortLabel: 'Docs', icon: Icons.description_outlined),
     (label: 'Taxonomy', shortLabel: 'Topics', icon: Icons.account_tree_outlined),
     (label: 'Abstract', shortLabel: 'Abstract', icon: Icons.menu_book_outlined),
     (label: 'Refine Thesis', shortLabel: 'Refine', icon: Icons.spellcheck_outlined),
   ];
-
-  @override
-  void initState() {
-    super.initState();
-    widget.controller.addListener(_onControllerChanged);
-  }
-
-  @override
-  void didUpdateWidget(covariant AdaptiveShell oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller) {
-      oldWidget.controller.removeListener(_onControllerChanged);
-      widget.controller.addListener(_onControllerChanged);
-    }
-  }
-
-  @override
-  void dispose() {
-    widget.controller.removeListener(_onControllerChanged);
-    super.dispose();
-  }
-
-  void _onControllerChanged() {
-    final pending = widget.controller.pendingNotice;
-    if (pending != null && !_showingNotice && mounted) {
-      _showingNotice = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        if (!mounted) return;
-        widget.controller.clearPendingNotice();
-        await NoticeDialog.show(
-          context,
-          notice: pending,
-          onOpenSettings: () {
-            if (mounted) _openExportAndEngineSheet(context);
-          },
-        );
-        _showingNotice = false;
-      });
-    }
-  }
 
   void _openExportAndEngineSheet(BuildContext context) {
     showModalBottomSheet<void>(
@@ -218,7 +175,6 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                     ),
                   ),
                   child: NavigationBar(
-                    height: 62,
                     backgroundColor: Colors.transparent,
                     elevation: 0,
                     selectedIndex: c.activeTabIndex,
@@ -282,35 +238,44 @@ class _ExportAndEngineSheetState extends State<_ExportAndEngineSheet> {
 
   Future<void> _runStatusCheck() async {
     setState(() => _isChecking = true);
-    final status =
-        await widget.controller.checkOllamaStatus(_urlController.text);
-    if (mounted) {
+    try {
+      final status =
+          await widget.controller.checkOllamaStatus(_urlController.text);
+      if (!mounted) return;
       setState(() {
         _checkedStatus = status;
-        _isChecking = false;
         if (status.connected &&
             _modelController.text.trim().isEmpty &&
             status.activeModel.isNotEmpty) {
           _modelController.text = status.activeModel;
         }
       });
+    } catch (error, stackTrace) {
+      debugPrint('Folio & Thesis: Ollama status check failed: $error\n$stackTrace');
+    } finally {
+      if (mounted) setState(() => _isChecking = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        20,
-        20,
-        20 + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    return SafeArea(
+      top: false,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              20,
+              20,
+              20 + MediaQuery.viewInsetsOf(context).bottom,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
           Text(
             'Export & Local Ollama Engine',
             style: Theme.of(context).textTheme.titleLarge,
@@ -534,7 +499,10 @@ class _ExportAndEngineSheetState extends State<_ExportAndEngineSheet> {
               style: TextStyle(color: EditorialColors.terracotta),
             ),
           ),
-        ],
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -22,6 +22,21 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
   String _filter = 'pending';
   String? _activeIssueId;
   String? _lastAuditedAt;
+  final Map<String, TapGestureRecognizer> _issueRecognizers = {};
+
+  TapGestureRecognizer _recognizerForIssue(String issueId) {
+    return _issueRecognizers.putIfAbsent(
+      issueId,
+      () => TapGestureRecognizer(debugOwner: this)
+        ..onTap = () {
+          if (!mounted) return;
+          setState(() {
+            _activeIssueId = issueId;
+            _mobilePaneIndex = 1;
+          });
+        },
+    );
+  }
 
   @override
   void initState() {
@@ -59,6 +74,9 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
   @override
   void dispose() {
     widget.controller.removeListener(_syncFromController);
+    for (final recognizer in _issueRecognizers.values) {
+      recognizer.dispose();
+    }
     _textController.dispose();
     super.dispose();
   }
@@ -109,11 +127,20 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
       builder: (context, constraints) {
         final isDesktop = constraints.maxWidth >= 960;
         final isNarrow = constraints.maxWidth < 600;
+        final compactHeight = constraints.maxHeight < 560;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildHeader(context, c, wordCount, isNarrow),
+            if (compactHeight)
+              SizedBox(
+                height: constraints.maxHeight * 0.42,
+                child: SingleChildScrollView(
+                  child: _buildHeader(context, c, wordCount, isNarrow),
+                ),
+              )
+            else
+              _buildHeader(context, c, wordCount, isNarrow),
             const SizedBox(height: 12),
             if (!isDesktop && issues.isNotEmpty) ...[
               SegmentedButton<int>(
@@ -121,7 +148,9 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
                   const ButtonSegment(value: 0, label: Text('Manuscript')),
                   ButtonSegment(
                     value: 1,
-                    label: Text('Queue ($pendingCount pending)'),
+                    label: Text(isNarrow
+                        ? 'Queue ($pendingCount)'
+                        : 'Queue ($pendingCount pending)'),
                   ),
                 ],
                 selected: {_mobilePaneIndex},
@@ -279,7 +308,7 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
                   style: FilledButton.styleFrom(
                     backgroundColor: EditorialColors.lapis,
                     foregroundColor: Colors.white,
-                    minimumSize: Size(isNarrow ? double.infinity : 0, 44),
+                    minimumSize: const Size(0, 44),
                   ),
                 ),
               ],
@@ -363,7 +392,10 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
                     padding: const EdgeInsets.all(14),
                     child: TextField(
                       controller: _textController,
-                      onChanged: c.updateThesisText,
+                      onChanged: (value) {
+                        c.updateThesisText(value);
+                        setState(() {});
+                      },
                       maxLines: null,
                       expands: true,
                       textAlignVertical: TextAlignVertical.top,
@@ -430,13 +462,7 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
             spans.add(
               TextSpan(
                 text: text.substring(segStart, segEnd),
-                recognizer: TapGestureRecognizer()
-                  ..onTap = () {
-                    setState(() {
-                      _activeIssueId = issue.id;
-                      _mobilePaneIndex = 1;
-                    });
-                  },
+                recognizer: _recognizerForIssue(issue.id),
                 style: TextStyle(
                   backgroundColor: isApproved
                       ? EditorialColors.forest.withValues(alpha: 0.14)

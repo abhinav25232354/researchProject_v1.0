@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/research_models.dart';
 
@@ -74,7 +75,8 @@ class WorkspaceStorage {
     try {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       return WorkspaceSnapshot.fromJson(decoded);
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('Folio & Thesis: saved workspace could not be decoded: $error\n$stackTrace');
       return WorkspaceSnapshot.empty();
     }
   }

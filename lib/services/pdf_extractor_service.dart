@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart';
 import '../models/research_models.dart';
 
@@ -36,7 +37,8 @@ class PdfExtractorService {
   Future<Uint8List> _readBytes(PlatformFile file) async {
     try {
       return await file.readAsBytes();
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('Folio & Thesis: could not read PDF bytes: $error\n$stackTrace');
       throw FriendlyException(
         title: 'Could Not Read PDF File',
         message: 'Unable to read bytes from "${file.name}".',
@@ -151,7 +153,8 @@ class PdfExtractorService {
       );
     } on FriendlyException {
       rethrow;
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('Folio & Thesis: PDF parsing failed for ${file.name}: $error\n$stackTrace');
       throw FriendlyException(
         title: 'Unable to Read PDF',
         message: '"${file.name}" could not be parsed offline.',

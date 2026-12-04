@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import '../models/research_models.dart';
@@ -26,7 +27,7 @@ class WorkspaceController extends ChangeNotifier {
   final Set<String> enrichingSubIds = {};
   bool isGeneratingAbstract = false;
   bool isAuditingThesis = false;
-  FriendlyNotice? pendingNotice;
+  Timer? _persistDebounce;
 
   WorkspaceController({
     required this.pdfExtractor,
@@ -77,42 +78,33 @@ class WorkspaceController extends ChangeNotifier {
     );
   }
 
+  void _persistInBackground() {
+    _persistDebounce?.cancel();
+    _persist().catchError((Object error, StackTrace stackTrace) {
+      _logFailure('Workspace save', error, stackTrace);
+    });
+  }
+
+  void _schedulePersist() {
+    _persistDebounce?.cancel();
+    _persistDebounce = Timer(const Duration(milliseconds: 350), () {
+      _persistInBackground();
+    });
+  }
+
+  @override
+  void dispose() {
+    _persistDebounce?.cancel();
+    super.dispose();
+  }
+
   void setTab(int index) {
     activeTabIndex = index;
     notifyListeners();
   }
 
-  FriendlyNotice _toFriendlyNotice(Object error) {
-    if (error is FriendlyException) {
-      return error.toNotice();
-    }
-    final raw = error.toString().replaceFirst('Exception: ', '').trim();
-    final isConnectionIssue = raw.contains('SocketException') ||
-        raw.contains('Connection refused') ||
-        raw.contains('ClientException');
-    if (isConnectionIssue) {
-      return const FriendlyNotice(
-        title: 'Local Ollama Service Needed',
-        message: 'Could not reach local Ollama for offline processing.',
-        hint:
-            'Make sure Ollama is running ("ollama serve") and verify the host address inside Local Ollama Settings.',
-        isModelIssue: true,
-      );
-    }
-    return const FriendlyNotice(
-      title: 'Unable to Complete Action',
-      message: 'Something interrupted local processing on this document.',
-      hint:
-          'Verify that your PDF is readable and check your local Ollama model settings.',
-      isModelIssue: false,
-    );
-  }
-
-  void clearPendingNotice() {
-    if (pendingNotice != null) {
-      pendingNotice = null;
-      notifyListeners();
-    }
+  void _logFailure(String action, Object error, StackTrace stackTrace) {
+    debugPrint('Folio & Thesis: $action failed: $error\n$stackTrace');
   }
 
   Future<OllamaStatus> checkOllamaStatus([String? overrideUrl]) {
@@ -144,7 +136,6 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> pickAndExtractPdfs({bool allowMultiple = true}) async {
-    pendingNotice = null;
     try {
       final files = await _pickPdfFiles(allowMultiple: allowMultiple);
       if (files.isEmpty) return;
@@ -155,8 +146,8 @@ class WorkspaceController extends ChangeNotifier {
       final extracted = await pdfExtractor.extractPdfs(files);
       documents = [...documents, ...extracted];
       await _persist();
-    } catch (e) {
-      pendingNotice = _toFriendlyNotice(e);
+    } catch (e, stackTrace) {
+      _logFailure('PDF extraction', e, stackTrace);
     } finally {
       isExtracting = false;
       notifyListeners();
@@ -164,7 +155,6 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> pickPdfForAbstract() async {
-    pendingNotice = null;
     try {
       final files = await _pickPdfFiles(allowMultiple: false);
       if (files.isEmpty) return;
@@ -180,8 +170,8 @@ class WorkspaceController extends ChangeNotifier {
         abstractDraftSourceText = doc.fullText;
         await _persist();
       }
-    } catch (e) {
-      pendingNotice = _toFriendlyNotice(e);
+    } catch (e, stackTrace) {
+      _logFailure('PDF import for abstract', e, stackTrace);
     } finally {
       isExtracting = false;
       notifyListeners();
@@ -189,7 +179,6 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> pickPdfForThesis() async {
-    pendingNotice = null;
     try {
       final files = await _pickPdfFiles(allowMultiple: false);
       if (files.isEmpty) return;
@@ -210,8 +199,8 @@ class WorkspaceController extends ChangeNotifier {
         );
         await _persist();
       }
-    } catch (e) {
-      pendingNotice = _toFriendlyNotice(e);
+    } catch (e, stackTrace) {
+      _logFailure('PDF import for thesis', e, stackTrace);
     } finally {
       isExtracting = false;
       notifyListeners();
@@ -221,12 +210,11 @@ class WorkspaceController extends ChangeNotifier {
   void removeDocument(String docId) {
     documents = documents.where((d) => d.id != docId).toList();
     notifyListeners();
-    _persist();
+    _persistInBackground();
   }
 
   Future<void> categorizeAll() async {
     if (documents.isEmpty) return;
-    pendingNotice = null;
     isCategorizing = true;
     notifyListeners();
 
@@ -238,9 +226,9 @@ class WorkspaceController extends ChangeNotifier {
       notifyListeners();
       await _persist();
       await enrichAllPending();
-    } catch (e) {
+    } catch (e, stackTrace) {
       isCategorizing = false;
-      pendingNotice = _toFriendlyNotice(e);
+      _logFailure('Document categorization', e, stackTrace);
       notifyListeners();
     }
   }
@@ -274,8 +262,8 @@ class WorkspaceController extends ChangeNotifier {
         taxonomy = currentTax.copyWith(categories: nextCategories);
         await _persist();
       }
-    } catch (e) {
-      pendingNotice = _toFriendlyNotice(e);
+    } catch (e, stackTrace) {
+      _logFailure('Source enrichment', e, stackTrace);
     } finally {
       enrichingSubIds.remove(subCategory.id);
       notifyListeners();
@@ -309,14 +297,13 @@ class WorkspaceController extends ChangeNotifier {
     abstractDraftSourceText = doc.fullText;
     activeTabIndex = 2;
     notifyListeners();
-    _persist();
+    _persistInBackground();
   }
 
   void updateAbstractSource(String docId, String text) {
     abstractDraftSourceDocId = docId;
     abstractDraftSourceText = text;
-    notifyListeners();
-    _persist();
+    _schedulePersist();
   }
 
   Future<void> generateAbstract({
@@ -324,7 +311,6 @@ class WorkspaceController extends ChangeNotifier {
     required int targetWords,
   }) async {
     if (abstractDraftSourceText.trim().length < 40) return;
-    pendingNotice = null;
     isGeneratingAbstract = true;
     notifyListeners();
 
@@ -340,8 +326,8 @@ class WorkspaceController extends ChangeNotifier {
         sourceLabel: label,
       );
       await _persist();
-    } catch (e) {
-      pendingNotice = _toFriendlyNotice(e);
+    } catch (e, stackTrace) {
+      _logFailure('Abstract generation', e, stackTrace);
     } finally {
       isGeneratingAbstract = false;
       notifyListeners();
@@ -358,7 +344,7 @@ class WorkspaceController extends ChangeNotifier {
     );
     activeTabIndex = 3;
     notifyListeners();
-    _persist();
+    _persistInBackground();
   }
 
   void updateThesisText(String text) {
@@ -366,13 +352,11 @@ class WorkspaceController extends ChangeNotifier {
       currentText: text,
       pageBreaks: const [],
     );
-    notifyListeners();
-    _persist();
+    _schedulePersist();
   }
 
   Future<void> runThesisAudit() async {
     if (thesisSession.currentText.trim().length < 20) return;
-    pendingNotice = null;
     isAuditingThesis = true;
     notifyListeners();
 
@@ -387,8 +371,8 @@ class WorkspaceController extends ChangeNotifier {
         auditedAt: res.auditedAt,
       );
       await _persist();
-    } catch (e) {
-      pendingNotice = _toFriendlyNotice(e);
+    } catch (e, stackTrace) {
+      _logFailure('Thesis refinement', e, stackTrace);
     } finally {
       isAuditingThesis = false;
       notifyListeners();
@@ -408,7 +392,7 @@ class WorkspaceController extends ChangeNotifier {
       pageBreaks: result.nextPageBreaks,
     );
     notifyListeners();
-    _persist();
+    _persistInBackground();
   }
 
   void skipIssue(String issueId) {
@@ -418,7 +402,7 @@ class WorkspaceController extends ChangeNotifier {
           .toList(),
     );
     notifyListeners();
-    _persist();
+    _persistInBackground();
   }
 
   void undoIssueDecision(String issueId) {
@@ -434,7 +418,7 @@ class WorkspaceController extends ChangeNotifier {
       pageBreaks: result.nextPageBreaks,
     );
     notifyListeners();
-    _persist();
+    _persistInBackground();
   }
 
   String exportDossierMarkdown() => storage.buildDossierMarkdown(

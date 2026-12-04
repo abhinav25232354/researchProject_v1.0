@@ -1,17 +1,3 @@
-class FriendlyNotice {
-  final String title;
-  final String message;
-  final String? hint;
-  final bool isModelIssue;
-
-  const FriendlyNotice({
-    required this.title,
-    required this.message,
-    this.hint,
-    this.isModelIssue = false,
-  });
-}
-
 class FriendlyException implements Exception {
   final String title;
   final String message;
@@ -24,13 +10,6 @@ class FriendlyException implements Exception {
     this.hint,
     this.isModelIssue = false,
   });
-
-  FriendlyNotice toNotice() => FriendlyNotice(
-        title: title,
-        message: message,
-        hint: hint,
-        isModelIssue: isModelIssue,
-      );
 
   @override
   String toString() => '$title: $message';
@@ -130,26 +109,31 @@ class ResearchDocument {
     this.embeddedLinks = const [],
   });
 
-  factory ResearchDocument.fromJson(Map<String, dynamic> json) =>
-      ResearchDocument(
-        id: (json['id'] as String?) ?? '',
-        fileName: (json['fileName'] as String?) ?? 'Document.pdf',
-        fileSize: (json['fileSize'] as num?)?.toInt() ?? 0,
-        uploadedAt: (json['uploadedAt'] as String?) ?? '',
-        pageCount: (json['pageCount'] as num?)?.toInt() ?? 1,
-        wordCount: (json['wordCount'] as num?)?.toInt() ?? 0,
-        pages: (json['pages'] as List<dynamic>? ?? [])
-            .map((e) => ExtractedPage.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        pageBreaks: (json['pageBreaks'] as List<dynamic>? ?? [])
-            .map((e) => PageBreak.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        fullText: (json['fullText'] as String?) ?? '',
-        extractionMethod: (json['extractionMethod'] as String?) ?? 'local-pdf',
-        embeddedLinks: (json['embeddedLinks'] as List<dynamic>? ?? [])
-            .map((e) => e.toString())
-            .toList(),
-      );
+  factory ResearchDocument.fromJson(Map<String, dynamic> json) {
+    final pages = (json['pages'] as List<dynamic>? ?? [])
+        .map((e) => ExtractedPage.fromJson(e as Map<String, dynamic>))
+        .toList();
+    final storedFullText = json['fullText'];
+    return ResearchDocument(
+      id: (json['id'] as String?) ?? '',
+      fileName: (json['fileName'] as String?) ?? 'Document.pdf',
+      fileSize: (json['fileSize'] as num?)?.toInt() ?? 0,
+      uploadedAt: (json['uploadedAt'] as String?) ?? '',
+      pageCount: (json['pageCount'] as num?)?.toInt() ?? 1,
+      wordCount: (json['wordCount'] as num?)?.toInt() ?? 0,
+      pages: pages,
+      pageBreaks: (json['pageBreaks'] as List<dynamic>? ?? [])
+          .map((e) => PageBreak.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      fullText: storedFullText is String
+          ? storedFullText
+          : pages.map((page) => page.text).join('\n\n'),
+      extractionMethod: (json['extractionMethod'] as String?) ?? 'local-pdf',
+      embeddedLinks: (json['embeddedLinks'] as List<dynamic>? ?? [])
+          .map((e) => e.toString())
+          .toList(),
+    );
+  }
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -160,7 +144,6 @@ class ResearchDocument {
         'wordCount': wordCount,
         'pages': pages.map((p) => p.toJson()).toList(),
         'pageBreaks': pageBreaks.map((pb) => pb.toJson()).toList(),
-        'fullText': fullText,
         'extractionMethod': extractionMethod,
         'embeddedLinks': embeddedLinks,
       };

@@ -21,16 +21,11 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
 
   Future<void> _launchExternal(String url) async {
     final uri = Uri.tryParse(url);
-    if (uri != null) {
-      final launched =
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!launched && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('No browser available offline to open that link.'),
-          ),
-        );
-      }
+    if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http')) return;
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (error, stackTrace) {
+      debugPrint('Folio & Thesis: could not open external link: $error\n$stackTrace');
     }
   }
 
@@ -127,71 +122,79 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
       builder: (context, constraints) {
         final isDesktop = constraints.maxWidth >= 960;
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        final header = Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 10,
                   children: [
+                    Text(
+                      'Research Taxonomy & Cited Resources',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
                     Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 12,
-                      runSpacing: 10,
+                      spacing: 8,
+                      runSpacing: 8,
                       children: [
-                        Text(
-                          'Research Taxonomy & Cited Resources',
-                          style: Theme.of(context).textTheme.headlineSmall,
+                        SizedBox(
+                          width: 200,
+                          child: TextField(
+                            onChanged: (v) => setState(() => _filter = v),
+                            style: const TextStyle(fontSize: 12),
+                            decoration: const InputDecoration(
+                              hintText: 'Search categories...',
+                              isDense: true,
+                              prefixIcon: Icon(Icons.search, size: 16),
+                              contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 8),
+                            ),
+                          ),
                         ),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            SizedBox(
-                              width: 200,
-                              child: TextField(
-                                onChanged: (v) => setState(() => _filter = v),
-                                style: const TextStyle(fontSize: 12),
-                                decoration: const InputDecoration(
-                                  hintText: 'Search categories...',
-                                  isDense: true,
-                                  prefixIcon: Icon(Icons.search, size: 16),
-                                  contentPadding: EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 8),
-                                ),
-                              ),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: c.enrichingSubIds.isNotEmpty
-                                  ? null
-                                  : c.enrichAllPending,
-                              icon: const Icon(Icons.menu_book_outlined, size: 16),
-                              label: const Text('Resolve Pending Sources',
-                                  style: TextStyle(fontSize: 12)),
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size(0, 40),
-                              ),
-                            ),
-                          ],
+                        OutlinedButton.icon(
+                          onPressed: c.enrichingSubIds.isNotEmpty
+                              ? null
+                              : c.enrichAllPending,
+                          icon: const Icon(Icons.menu_book_outlined, size: 16),
+                          label: const Text('Resolve Pending Sources',
+                              style: TextStyle(fontSize: 12)),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 40),
+                          ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
-                    Text(
-                      taxonomy.corpusSummary,
-                      style: EditorialTheme.proseStyle(
-                        fontSize: 14,
-                        color: EditorialColors.inkMuted,
-                        height: 1.55,
-                      ),
-                    ),
                   ],
                 ),
-              ),
+                const SizedBox(height: 10),
+                Text(
+                  taxonomy.corpusSummary,
+                  style: EditorialTheme.proseStyle(
+                    fontSize: 14,
+                    color: EditorialColors.inkMuted,
+                    height: 1.55,
+                  ),
+                ),
+              ],
             ),
+          ),
+        );
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (constraints.maxHeight < 560)
+              SizedBox(
+                height: constraints.maxHeight * 0.42,
+                child: SingleChildScrollView(child: header),
+              )
+            else
+              header,
             const SizedBox(height: 12),
             if (!isDesktop) ...[
               SegmentedButton<int>(

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/research_models.dart';
 import '../utils/coordinates.dart';
@@ -118,7 +119,8 @@ class OllamaService {
             ? 'Ollama is running, but no models are installed yet. Run "ollama pull llama3.2" in your terminal.'
             : null,
       );
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('Folio & Thesis: Ollama status request failed: $error\n$stackTrace');
       return OllamaStatus(
         connected: false,
         baseUrl: targetUrl,
@@ -255,7 +257,8 @@ class OllamaService {
           hint: 'Try switching to a lighter model like llama3.2.',
           isModelIssue: true,
         );
-      } catch (_) {
+      } catch (error, stackTrace) {
+        debugPrint('Folio & Thesis: Ollama request failed: $error\n$stackTrace');
         throw FriendlyException(
           title: 'Could Not Complete Request',
           message: 'Lost connection to Ollama at $baseUrl.',
