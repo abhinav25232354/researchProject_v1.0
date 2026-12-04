@@ -34,21 +34,15 @@ class PdfExtractorService {
   }
 
   Future<Uint8List> _readBytes(PlatformFile file) async {
-    if (file.bytes != null) {
-      return file.bytes!;
+    try {
+      return await file.readAsBytes();
+    } catch (_) {
+      throw FriendlyException(
+        title: 'Could Not Read PDF File',
+        message: 'Unable to read bytes from "${file.name}".',
+        hint: 'Try picking the PDF again from local device storage.',
+      );
     }
-    if (file.readStream != null) {
-      final builder = BytesBuilder(copy: false);
-      await for (final chunk in file.readStream!) {
-        builder.add(chunk);
-      }
-      return builder.takeBytes();
-    }
-    throw FriendlyException(
-      title: 'Could Not Read PDF File',
-      message: 'Unable to read bytes from "${file.name}".',
-      hint: 'Try picking the PDF again from local device storage.',
-    );
   }
 
   Future<List<ResearchDocument>> extractPdfs(List<PlatformFile> files) async {
@@ -145,7 +139,7 @@ class PdfExtractorService {
       return ResearchDocument(
         id: 'doc_${DateTime.now().microsecondsSinceEpoch}_$sequenceIndex',
         fileName: file.name,
-        fileSize: file.size > 0 ? file.size : bytes.length,
+        fileSize: bytes.length,
         uploadedAt: DateTime.now().toIso8601String(),
         pageCount: pages.length,
         wordCount: wordCount,

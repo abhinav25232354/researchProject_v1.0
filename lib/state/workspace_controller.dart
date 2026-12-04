@@ -119,6 +119,21 @@ class WorkspaceController extends ChangeNotifier {
     return ollamaService.checkStatus(overrideUrl);
   }
 
+  Future<List<PlatformFile>> _pickPdfFiles({required bool allowMultiple}) async {
+    if (allowMultiple) {
+      return FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['pdf'],
+      );
+    }
+
+    final file = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: const ['pdf'],
+    );
+    return file == null ? <PlatformFile>[] : [file];
+  }
+
   Future<void> updateOllamaConfig({
     required String url,
     String? model,
@@ -131,18 +146,13 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> pickAndExtractPdfs({bool allowMultiple = true}) async {
     pendingNotice = null;
     try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['pdf'],
-        allowMultiple: allowMultiple,
-        withData: true,
-      );
-      if (result == null || result.files.isEmpty) return;
+      final files = await _pickPdfFiles(allowMultiple: allowMultiple);
+      if (files.isEmpty) return;
 
       isExtracting = true;
       notifyListeners();
 
-      final extracted = await pdfExtractor.extractPdfs(result.files);
+      final extracted = await pdfExtractor.extractPdfs(files);
       documents = [...documents, ...extracted];
       await _persist();
     } catch (e) {
@@ -156,18 +166,13 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> pickPdfForAbstract() async {
     pendingNotice = null;
     try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['pdf'],
-        allowMultiple: false,
-        withData: true,
-      );
-      if (result == null || result.files.isEmpty) return;
+      final files = await _pickPdfFiles(allowMultiple: false);
+      if (files.isEmpty) return;
 
       isExtracting = true;
       notifyListeners();
 
-      final extracted = await pdfExtractor.extractPdfs(result.files);
+      final extracted = await pdfExtractor.extractPdfs(files);
       if (extracted.isNotEmpty) {
         final doc = extracted.first;
         documents = [...documents, doc];
@@ -186,18 +191,13 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> pickPdfForThesis() async {
     pendingNotice = null;
     try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['pdf'],
-        allowMultiple: false,
-        withData: true,
-      );
-      if (result == null || result.files.isEmpty) return;
+      final files = await _pickPdfFiles(allowMultiple: false);
+      if (files.isEmpty) return;
 
       isExtracting = true;
       notifyListeners();
 
-      final extracted = await pdfExtractor.extractPdfs(result.files);
+      final extracted = await pdfExtractor.extractPdfs(files);
       if (extracted.isNotEmpty) {
         final doc = extracted.first;
         documents = [...documents, doc];
