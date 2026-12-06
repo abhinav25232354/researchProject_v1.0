@@ -12,7 +12,7 @@ jobs:
   android:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -25,7 +25,7 @@ jobs:
         run: cp assets/ai_credentials.example.json assets/ai_credentials.json
       - run: flutter pub get
       - run: flutter build apk --release
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: thesismate-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
@@ -34,7 +34,7 @@ jobs:
   web:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -43,7 +43,7 @@ jobs:
         run: cp assets/ai_credentials.example.json assets/ai_credentials.json
       - run: flutter pub get
       - run: flutter build web --release
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: thesismate-web
           path: build/web/
@@ -52,7 +52,7 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -65,7 +65,7 @@ jobs:
       - name: Package Windows app
         shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath build/thesismate-windows.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: thesismate-windows
           path: build/thesismate-windows.zip
@@ -74,7 +74,7 @@ jobs:
   linux:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -87,7 +87,7 @@ jobs:
       - run: flutter build linux --release
       - name: Package Linux app
         run: tar -czf build/thesismate-linux.tar.gz -C build/linux/x64/release/bundle .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: thesismate-linux
           path: build/thesismate-linux.tar.gz
@@ -96,7 +96,7 @@ jobs:
   macos:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -107,7 +107,7 @@ jobs:
       - run: flutter build macos --release --no-codesign
       - name: Package macOS app
         run: ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Release/ThesisMate.app build/thesismate-macos.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: thesismate-macos
           path: build/thesismate-macos.zip

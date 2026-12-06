@@ -12,7 +12,7 @@ jobs:
   build-ios:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -20,9 +20,17 @@ jobs:
       - name: Prepare local provider template
         run: cp assets/ai_credentials.example.json assets/ai_credentials.json
       - run: flutter pub get
-      - run: flutter build ipa --release --no-codesign
-      - uses: actions/upload-artifact@v4
+      - run: flutter build ios --release --no-codesign
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          test -d build/ios/iphoneos/Runner.app
+          mkdir -p build/ios/ipa/Payload
+          ditto build/ios/iphoneos/Runner.app build/ios/ipa/Payload/Runner.app
+          cd build/ios/ipa
+          /usr/bin/zip -qry ThesisMate-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v6
         with:
           name: thesismate-ios-unsigned-ipa
-          path: build/ios/ipa/*.ipa
+          path: build/ios/ipa/ThesisMate-unsigned.ipa
           if-no-files-found: error

@@ -24,9 +24,8 @@ On a machine with Flutter installed and platform tooling configured:
 ```sh
 flutter build web --release
 flutter build apk --release
-flutter build ipa --release --no-codesign
 ```
 
-The web files are written to `build/web`. The Android APK is under `build/app/outputs/flutter-apk/` and is debug-signed for sideload testing; configure a release keystore before publishing to Google Play. iOS builds require macOS and Xcode; the unsigned IPA is written to `build/ios/ipa/`. An unsigned IPA is a packaging artifact and must be signed before it can be installed on a physical iPhone or distributed. GitHub Actions builds web, Android, Windows, macOS, and Linux artifacts in `.github/workflows/build-platforms.yml`; `.github/workflows/ios.yml` builds the unsigned iOS IPA.
+The web files are written to `build/web`. The Android APK is under `build/app/outputs/flutter-apk/` and is debug-signed for sideload testing; configure a release keystore before publishing to Google Play. iOS builds require macOS and Xcode. `.github/workflows/ios.yml` builds the unsigned iOS app and packages it as an IPA in `build/ios/ipa/`. Flutter skips IPA export when codesigning is disabled, so the workflow packages the `.app` into the IPA layout itself. An unsigned IPA is a packaging artifact and must be signed before it can be installed on a physical iPhone or distributed. GitHub Actions builds web, Android, Windows, macOS, and Linux artifacts in `.github/workflows/build-platforms.yml`.
 
 The web app should be hosted over HTTPS for installation and browser storage behavior. PDF text extraction runs locally; AI features require an internet connection.
