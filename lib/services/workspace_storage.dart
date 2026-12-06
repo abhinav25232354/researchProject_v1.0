@@ -66,6 +66,17 @@ class WorkspaceStorage {
   static const String _aiProviderKey = 'thesis_mate_ai_provider_v1';
   static const String _ollamaUrlKey = 'folio_thesis_ollama_url_v1';
   static const String _ollamaModelKey = 'folio_thesis_ollama_model_v1';
+  static const String _darkModeKey = 'thesis_mate_dark_mode_v1';
+
+  Future<bool> loadDarkMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_darkModeKey) ?? false;
+  }
+
+  Future<void> saveDarkMode(bool enabled) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_darkModeKey, enabled);
+  }
 
   Future<WorkspaceSnapshot> loadWorkspace() async {
     final prefs = await SharedPreferences.getInstance();

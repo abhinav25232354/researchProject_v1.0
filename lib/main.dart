@@ -29,6 +29,7 @@ class _FolioThesisAppState extends State<FolioThesisApp> {
   late final WorkspaceController _controller;
   final _navigatorKey = GlobalKey<NavigatorState>();
   bool _showingError = false;
+  bool _isDarkMode = false;
 
   @override
   void initState() {
@@ -39,6 +40,7 @@ class _FolioThesisAppState extends State<FolioThesisApp> {
       storage: WorkspaceStorage(),
     );
     _controller.addListener(_presentPendingError);
+    _controller.addListener(_syncThemeMode);
     FlutterError.onError = (details) {
       FlutterError.presentError(details);
       _controller.reportFailure('Application error', details.exception,
@@ -52,6 +54,11 @@ class _FolioThesisAppState extends State<FolioThesisApp> {
       debugPrint('Folio & Thesis: startup failed: $error\n$stack');
       _controller.reportFailure('Workspace setup', error, stack);
     }));
+  }
+
+  void _syncThemeMode() {
+    if (!mounted || _isDarkMode == _controller.isDarkMode) return;
+    setState(() => _isDarkMode = _controller.isDarkMode);
   }
 
   void _presentPendingError() {
@@ -72,7 +79,7 @@ class _FolioThesisAppState extends State<FolioThesisApp> {
                 color: EditorialColors.terracotta.withValues(alpha: 0.10),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.info_outline_rounded,
+              child: Icon(Icons.info_outline_rounded,
                   color: EditorialColors.terracotta),
             ),
             title: Text(error.title, textAlign: TextAlign.center),
@@ -119,6 +126,7 @@ class _FolioThesisAppState extends State<FolioThesisApp> {
   @override
   void dispose() {
     _controller.removeListener(_presentPendingError);
+    _controller.removeListener(_syncThemeMode);
     _controller.dispose();
     super.dispose();
   }
@@ -129,7 +137,7 @@ class _FolioThesisAppState extends State<FolioThesisApp> {
       navigatorKey: _navigatorKey,
       title: 'ThesisMate',
       debugShowCheckedModeBanner: false,
-      theme: EditorialTheme.buildLightTheme(),
+      theme: EditorialTheme.buildTheme(isDark: _isDarkMode),
       home: ListenableBuilder(
         listenable: _controller,
         builder: (context, _) {

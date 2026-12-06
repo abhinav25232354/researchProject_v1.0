@@ -45,7 +45,7 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.account_tree_outlined,
+                Icon(Icons.account_tree_outlined,
                     size: 36, color: EditorialColors.inkMuted),
                 const SizedBox(height: 12),
                 Text(
@@ -59,7 +59,7 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
                       ? 'Your PDFs are ready. Use the configured AI provider to organize them into Main & Sub-Categories with resource and citation links.'
                       : 'Upload PDFs in the Documents tab first, then generate your research taxonomy.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     color: EditorialColors.inkMuted,
                     height: 1.5,
@@ -309,7 +309,7 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
         padding: const EdgeInsets.all(12),
         itemCount: categories.length,
         separatorBuilder: (_, __) =>
-            const Divider(height: 20, color: EditorialColors.hairline),
+            Divider(height: 20, color: EditorialColors.hairline),
         itemBuilder: (context, catIdx) {
           final cat = categories[catIdx];
           return Column(
@@ -432,7 +432,7 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
                   children: [
                     Text(
                       '${category.title} / Sub-Category',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         color: EditorialColors.inkMuted,
                       ),
@@ -590,11 +590,11 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
                 ),
               ],
             ),
-            const Divider(height: 22, color: EditorialColors.hairline),
+            Divider(height: 22, color: EditorialColors.hairline),
             if (items.isEmpty)
               Text(
                 emptyText,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   color: EditorialColors.inkMuted,
                 ),
@@ -616,7 +616,7 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
                             Expanded(
                               child: Text(
                                 item.title,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                   color: EditorialColors.lapis,
@@ -625,7 +625,7 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
                               ),
                             ),
                             const SizedBox(width: 6),
-                            const Icon(Icons.open_in_new,
+                            Icon(Icons.open_in_new,
                                 size: 15, color: EditorialColors.lapis),
                           ],
                         ),
@@ -635,7 +635,7 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
                         const SizedBox(height: 2),
                         Text(
                           item.authorsOrSource!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: EditorialColors.inkMuted,
                           ),
@@ -644,7 +644,7 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
                       const SizedBox(height: 4),
                       Text(
                         item.description,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           height: 1.5,
                           color: EditorialColors.ink,

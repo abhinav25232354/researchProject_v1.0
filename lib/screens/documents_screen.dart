@@ -160,7 +160,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Extract page-indexed text from one or more PDFs for categorization, citations, abstract drafting, and thesis refinement.',
                     style: TextStyle(
                       fontSize: 13,
@@ -250,7 +250,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                 minimumSize: const Size.fromHeight(44),
                 backgroundColor: Colors.white,
                 foregroundColor: EditorialColors.lapis,
-                side: const BorderSide(color: EditorialColors.lapis),
+                side: BorderSide(color: EditorialColors.lapis),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -291,7 +291,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.menu_book_outlined,
+                Icon(Icons.menu_book_outlined,
                     size: 36, color: EditorialColors.inkMuted),
                 const SizedBox(height: 12),
                 Text(
@@ -300,7 +300,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Select one or more PDF files above to extract text, organize findings into categories, draft an abstract, or refine a thesis.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
@@ -329,7 +329,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: EditorialColors.limestone,
               border: Border(
                 bottom: BorderSide(color: EditorialColors.hairline),
@@ -356,7 +356,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
             child: ListView.separated(
               itemCount: docs.length,
               separatorBuilder: (_, __) =>
-                  const Divider(height: 1, color: EditorialColors.hairline),
+                  Divider(height: 1, color: EditorialColors.hairline),
               itemBuilder: (context, index) => _documentRow(c, docs, isDesktop, index),
             ),
           ),
@@ -481,7 +481,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: EditorialColors.limestone,
               border: Border(
                 bottom: BorderSide(color: EditorialColors.hairline),
@@ -575,7 +575,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
           else
           Expanded(
             child: pages.isEmpty
-                ? const Center(
+                ? Center(
                     child: Text(
                       'No extracted text matches your filter.',
                       style: TextStyle(color: EditorialColors.inkMuted),
@@ -595,7 +595,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                             children: [
                               Container(
                                 padding: const EdgeInsets.only(bottom: 6),
-                                decoration: const BoxDecoration(
+                                decoration: BoxDecoration(
                                   border: Border(
                                     bottom: BorderSide(
                                         color: EditorialColors.hairline),

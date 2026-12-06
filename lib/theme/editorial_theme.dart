@@ -1,15 +1,26 @@
 import 'package:flutter/material.dart';
 
 class EditorialColors {
-  static const Color paper = Color(0xFFFBF9F5);
-  static const Color limestone = Color(0xFFF3EFE6);
-  static const Color card = Color(0xFFFFFFFF);
-  static const Color ink = Color(0xFF1C1917);
-  static const Color inkMuted = Color(0xFF57534E);
-  static const Color hairline = Color(0xFFE4DEC9);
-  static const Color lapis = Color(0xFF1E3A8A);
-  static const Color terracotta = Color(0xFF9A3412);
-  static const Color forest = Color(0xFF14532D);
+  static bool isDarkMode = false;
+
+  static Color get paper =>
+      isDarkMode ? const Color(0xFF11161B) : const Color(0xFFFBF9F5);
+  static Color get limestone =>
+      isDarkMode ? const Color(0xFF1A222A) : const Color(0xFFF3EFE6);
+  static Color get card =>
+      isDarkMode ? const Color(0xFF202A33) : const Color(0xFFFFFFFF);
+  static Color get ink =>
+      isDarkMode ? const Color(0xFFF1F4F8) : const Color(0xFF1C1917);
+  static Color get inkMuted =>
+      isDarkMode ? const Color(0xFFB4C0CC) : const Color(0xFF57534E);
+  static Color get hairline =>
+      isDarkMode ? const Color(0xFF37434E) : const Color(0xFFE4DEC9);
+  static Color get lapis =>
+      isDarkMode ? const Color(0xFF3F5FAD) : const Color(0xFF1E3A8A);
+  static Color get terracotta =>
+      isDarkMode ? const Color(0xFFFFB49F) : const Color(0xFF9A3412);
+  static Color get forest =>
+      isDarkMode ? const Color(0xFF86D6A2) : const Color(0xFF14532D);
 }
 
 class EditorialTheme {
@@ -30,7 +41,7 @@ class EditorialTheme {
   static TextStyle displayStyle({
     double fontSize = 20,
     FontWeight fontWeight = FontWeight.w600,
-    Color color = EditorialColors.ink,
+    Color? color,
     double? height,
   }) {
     return TextStyle(
@@ -38,30 +49,60 @@ class EditorialTheme {
       fontFamilyFallback: _serifFallback,
       fontSize: fontSize,
       fontWeight: fontWeight,
-      color: color,
+      color: color ?? EditorialColors.ink,
       height: height,
     );
   }
 
-  static ThemeData buildLightTheme() {
+  static ThemeData buildLightTheme() => buildTheme(isDark: false);
+
+  static ThemeData buildDarkTheme() => buildTheme(isDark: true);
+
+  static ThemeData buildTheme({required bool isDark}) {
+    EditorialColors.isDarkMode = isDark;
     final base = ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
+      brightness: isDark ? Brightness.dark : Brightness.light,
       scaffoldBackgroundColor: EditorialColors.paper,
-      colorScheme: const ColorScheme.light(
+      colorScheme: ColorScheme(
+        brightness: isDark ? Brightness.dark : Brightness.light,
         surface: EditorialColors.card,
         primary: EditorialColors.lapis,
-        onPrimary: Colors.white,
+        onPrimary: isDark ? const Color(0xFF101A30) : Colors.white,
         secondary: EditorialColors.terracotta,
-        onSecondary: Colors.white,
+        onSecondary: isDark ? const Color(0xFF32140D) : Colors.white,
         error: EditorialColors.terracotta,
         onSurface: EditorialColors.ink,
+        surfaceContainerHighest: EditorialColors.limestone,
+        onSurfaceVariant: EditorialColors.inkMuted,
         outline: EditorialColors.hairline,
+        primaryContainer:
+            isDark ? const Color(0xFF233C72) : const Color(0xFFDCE5FA),
+        onPrimaryContainer:
+            isDark ? const Color(0xFFE8EEFF) : const Color(0xFF142A60),
+        secondaryContainer:
+            isDark ? const Color(0xFF563129) : const Color(0xFFF4DDD3),
+        onSecondaryContainer:
+            isDark ? const Color(0xFFFFE8E0) : const Color(0xFF542215),
+        errorContainer:
+            isDark ? const Color(0xFF5B2820) : const Color(0xFFF8DED8),
+        onError: Colors.white,
+        onErrorContainer:
+            isDark ? const Color(0xFFFFE9E4) : const Color(0xFF512017),
+        inverseSurface:
+            isDark ? const Color(0xFFE6EAF0) : const Color(0xFF2D3135),
+        onInverseSurface:
+            isDark ? const Color(0xFF20262C) : const Color(0xFFF2F1ED),
+        inversePrimary:
+            isDark ? const Color(0xFF3458A4) : const Color(0xFFB9C9F3),
+        shadow: Colors.black,
+        scrim: Colors.black,
+        surfaceTint: EditorialColors.lapis,
       ),
     );
 
-    final sansTextTheme = base.textTheme
-        .apply(bodyColor: EditorialColors.ink, displayColor: EditorialColors.ink);
+    final sansTextTheme = base.textTheme.apply(
+        bodyColor: EditorialColors.ink, displayColor: EditorialColors.ink);
 
     return base.copyWith(
       textTheme: sansTextTheme.copyWith(
@@ -98,7 +139,7 @@ class EditorialTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
-          side: const BorderSide(color: EditorialColors.hairline, width: 1),
+          side: BorderSide(color: EditorialColors.hairline, width: 1),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -106,17 +147,18 @@ class EditorialTheme {
         fillColor: EditorialColors.paper,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: EditorialColors.hairline),
+          borderSide: BorderSide(color: EditorialColors.hairline),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: EditorialColors.hairline),
+          borderSide: BorderSide(color: EditorialColors.hairline),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: EditorialColors.lapis, width: 1.5),
+          borderSide: BorderSide(color: EditorialColors.lapis, width: 1.5),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       ),
     );
   }
@@ -125,7 +167,7 @@ class EditorialTheme {
     double fontSize = 15,
     FontStyle fontStyle = FontStyle.normal,
     FontWeight fontWeight = FontWeight.w400,
-    Color color = EditorialColors.ink,
+    Color? color,
     double height = 1.7,
     TextDecoration? decoration,
     Color? decorationColor,
@@ -136,7 +178,7 @@ class EditorialTheme {
       fontSize: fontSize,
       fontStyle: fontStyle,
       fontWeight: fontWeight,
-      color: color,
+      color: color ?? EditorialColors.ink,
       height: height,
       decoration: decoration,
       decorationColor: decorationColor,
@@ -146,14 +188,14 @@ class EditorialTheme {
   static TextStyle monoStyle({
     double fontSize = 12,
     FontWeight fontWeight = FontWeight.w400,
-    Color color = EditorialColors.inkMuted,
+    Color? color,
   }) {
     return TextStyle(
       fontFamily: _monoPrimary,
       fontFamilyFallback: _monoFallback,
       fontSize: fontSize,
       fontWeight: fontWeight,
-      color: color,
+      color: color ?? EditorialColors.inkMuted,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
   }

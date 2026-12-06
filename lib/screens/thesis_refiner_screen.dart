@@ -266,7 +266,7 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Checks grammar, tense shifts, agreement, and punctuation with exact coordinates—approve or skip each fix.',
                     style: TextStyle(
                       fontSize: 13,
@@ -360,7 +360,7 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: EditorialColors.limestone,
               border: Border(
                 bottom: BorderSide(color: EditorialColors.hairline),
@@ -473,7 +473,7 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
       padding: const EdgeInsets.symmetric(vertical: 8),
       itemCount: rawLines.length,
       separatorBuilder: (_, __) =>
-          const Divider(height: 1, color: EditorialColors.limestone),
+          Divider(height: 1, color: EditorialColors.limestone),
       itemBuilder: (context, idx) {
         final lineStart = lineOffsets[idx];
         final lineStr = rawLines[idx];
@@ -581,7 +581,7 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
                   ? 'No grammatical or tense issues detected.'
                   : 'Enter or upload your thesis and tap Refine Thesis to inspect coordinate-exact suggestions.',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: EditorialColors.inkMuted),
+              style: TextStyle(color: EditorialColors.inkMuted),
             ),
           ),
         ),
@@ -721,7 +721,7 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'ORIGINAL TEXT',
                           style: TextStyle(
                             fontSize: 10,
@@ -754,7 +754,7 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'PROPOSED REPLACEMENT',
                           style: TextStyle(
                             fontSize: 10,
@@ -789,7 +789,7 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
                       ),
                       child: Text(
                         'Tense Guidance: ${activeIssue.tenseNote}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           color: EditorialColors.terracotta,
                         ),
@@ -827,7 +827,7 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
                             style: OutlinedButton.styleFrom(
                               minimumSize: const Size(0, 44),
                               foregroundColor: EditorialColors.ink,
-                              side: const BorderSide(
+                              side: BorderSide(
                                   color: EditorialColors.hairline),
                             ),
                           ),
@@ -857,7 +857,7 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: EditorialColors.limestone,
                   border: Border(
                     bottom: BorderSide(color: EditorialColors.hairline),
@@ -879,7 +879,7 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
                       color: isSelected
                           ? EditorialColors.limestone
                           : Colors.transparent,
-                      border: const Border(
+                      border: Border(
                         bottom: BorderSide(color: EditorialColors.hairline),
                       ),
                     ),

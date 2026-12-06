@@ -50,23 +50,26 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (_) {
-        final sheet = _ExportAndEngineSheet(
-          controller: widget.controller,
-          parentContext: context,
-        );
-        if (!useAppleGlass) return sheet;
-        return ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-            child: ColoredBox(
-              color: Colors.white.withValues(alpha: 0.78),
-              child: sheet,
+      builder: (_) => ListenableBuilder(
+        listenable: widget.controller,
+        builder: (sheetContext, _) {
+          final sheet = _ExportAndEngineSheet(
+            controller: widget.controller,
+            parentContext: context,
+          );
+          if (!useAppleGlass) return sheet;
+          return ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+              child: ColoredBox(
+                color: EditorialColors.card.withValues(alpha: 0.78),
+                child: sheet,
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -88,8 +91,8 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
             child: _platformSurface(
               useAppleGlass: useAppleGlass,
               fallbackColor: EditorialColors.paper,
-              border: const Border(
-                  bottom: BorderSide(color: EditorialColors.hairline)),
+              border:
+                  Border(bottom: BorderSide(color: EditorialColors.hairline)),
               child: SafeArea(
                 bottom: false,
                 child: Center(
@@ -124,6 +127,16 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                             const Spacer(),
                           ] else
                             const Spacer(),
+                          IconButton(
+                            tooltip: c.isDarkMode
+                                ? 'Switch to light mode'
+                                : 'Switch to dark mode',
+                            onPressed: () => c.setDarkMode(!c.isDarkMode),
+                            icon: Icon(c.isDarkMode
+                                ? Icons.light_mode_outlined
+                                : Icons.dark_mode_outlined),
+                          ),
+                          const SizedBox(width: 6),
                           FilledButton.icon(
                             onPressed: () => _openExportAndEngineSheet(context),
                             icon: const Icon(Icons.tune_rounded, size: 16),
@@ -151,7 +164,7 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
             children: [
               if (isTablet)
                 Container(
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: EditorialColors.limestone,
                     border: Border(
                       right: BorderSide(color: EditorialColors.hairline),
@@ -164,12 +177,12 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                     labelType: NavigationRailLabelType.all,
                     indicatorColor: EditorialColors.lapis,
                     selectedIconTheme: const IconThemeData(color: Colors.white),
-                    selectedLabelTextStyle: const TextStyle(
+                    selectedLabelTextStyle: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: EditorialColors.lapis,
                     ),
-                    unselectedLabelTextStyle: const TextStyle(
+                    unselectedLabelTextStyle: TextStyle(
                       fontSize: 11,
                       color: EditorialColors.inkMuted,
                     ),
@@ -202,8 +215,8 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
               ? _platformSurface(
                   useAppleGlass: useAppleGlass,
                   fallbackColor: EditorialColors.paper,
-                  border: const Border(
-                      top: BorderSide(color: EditorialColors.hairline)),
+                  border:
+                      Border(top: BorderSide(color: EditorialColors.hairline)),
                   child: NavigationBar(
                     backgroundColor: Colors.transparent,
                     elevation: 0,
@@ -245,7 +258,7 @@ Widget _platformSurface({
         child: Container(
           decoration: BoxDecoration(
             color: useAppleGlass
-                ? Colors.white.withValues(alpha: 0.66)
+                ? EditorialColors.paper.withValues(alpha: 0.72)
                 : fallbackColor,
             border: border,
           ),
@@ -270,33 +283,60 @@ class _ExportAndEngineSheet extends StatefulWidget {
 class _ExportAndEngineSheetState extends State<_ExportAndEngineSheet> {
   final _exporter = DocumentExportService();
   late final TextEditingController _apiKeyController;
-  late final TextEditingController _modelController;
-  late final TextEditingController _baseUrlController;
-  late String _provider;
+  String _selectedExport = 'dossier_pdf';
   bool _saving = false;
   bool _edgeBackArmed = false;
 
   @override
   void initState() {
     super.initState();
-    final config = widget.controller.aiProviderConfig;
-    _provider = (config['provider'] as String?) ?? 'gemini';
     _apiKeyController = TextEditingController();
-    _modelController = TextEditingController(
-      text: (config['model'] as String?) ?? 'gemini-3.8-flash',
-    );
-    _baseUrlController = TextEditingController(
-      text: (config['baseUrl'] as String?) ??
-          'https://generativelanguage.googleapis.com/v1beta',
-    );
   }
 
   @override
   void dispose() {
     _apiKeyController.dispose();
-    _modelController.dispose();
-    _baseUrlController.dispose();
     super.dispose();
+  }
+
+  Future<void> _runSelectedExport(WorkspaceController c) async {
+    try {
+      switch (_selectedExport) {
+        case 'dossier_pdf':
+          await _exporter.savePdf(
+              fileName: 'research-dossier', text: c.exportDossierMarkdown());
+        case 'dossier_docx':
+          await _exporter.saveDocx(
+              fileName: 'research-dossier', text: c.exportDossierMarkdown());
+        case 'thesis_pdf':
+          await _exporter.savePdf(
+              fileName: 'thesis', text: c.thesisSession.currentText);
+        case 'thesis_docx':
+          await _exporter.saveDocx(
+              fileName: 'thesis', text: c.thesisSession.currentText);
+        case 'dossier_md':
+          await Clipboard.setData(
+              ClipboardData(text: c.exportDossierMarkdown()));
+        case 'thesis_text':
+          await Clipboard.setData(
+              ClipboardData(text: c.thesisSession.currentText));
+      }
+      final isCopyAction =
+          _selectedExport == 'dossier_md' || _selectedExport == 'thesis_text';
+      if (isCopyAction && mounted) {
+        Navigator.of(context).pop();
+      }
+      if (mounted && widget.parentContext.mounted) {
+        ScaffoldMessenger.of(widget.parentContext).showSnackBar(
+          SnackBar(
+              content: Text(isCopyAction
+                  ? 'Text copied to the clipboard.'
+                  : 'Your document is ready.')),
+        );
+      }
+    } catch (error, stackTrace) {
+      c.reportFailure('Document export', error, stackTrace);
+    }
   }
 
   @override
@@ -346,87 +386,71 @@ class _ExportAndEngineSheetState extends State<_ExportAndEngineSheet> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        final md = c.exportDossierMarkdown();
-                        await Clipboard.setData(ClipboardData(text: md));
-                        if (context.mounted) {
-                          Navigator.pop(context);
-                          ScaffoldMessenger.of(widget.parentContext)
-                              .showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                  'Full Markdown dossier copied to clipboard.'),
-                            ),
-                          );
+                    DropdownButtonFormField<String>(
+                      initialValue: _selectedExport,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Choose an export',
+                        prefixIcon: Icon(Icons.file_download_outlined),
+                        isDense: true,
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                            value: 'dossier_pdf',
+                            child: Text('Research dossier · PDF')),
+                        DropdownMenuItem(
+                            value: 'dossier_docx',
+                            child: Text('Research dossier · DOCX')),
+                        DropdownMenuItem(
+                            value: 'thesis_pdf',
+                            child: Text('Current thesis · PDF')),
+                        DropdownMenuItem(
+                            value: 'thesis_docx',
+                            child: Text('Current thesis · DOCX')),
+                        DropdownMenuItem(
+                            value: 'dossier_md',
+                            child: Text('Copy research dossier · Markdown')),
+                        DropdownMenuItem(
+                            value: 'thesis_text',
+                            child: Text('Copy clean thesis text')),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _selectedExport = value);
                         }
                       },
-                      icon: const Icon(Icons.copy_all_outlined, size: 18),
-                      label: const Text('Copy Full Research Dossier (.md)'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(46),
-                        foregroundColor: EditorialColors.ink,
-                        side: const BorderSide(color: EditorialColors.hairline),
-                      ),
                     ),
                     const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        final thesis = c.thesisSession.currentText;
-                        await Clipboard.setData(ClipboardData(text: thesis));
-                        if (context.mounted) {
-                          Navigator.pop(context);
-                          ScaffoldMessenger.of(widget.parentContext)
-                              .showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                  'Current thesis text copied to clipboard.'),
-                            ),
-                          );
-                        }
-                      },
-                      icon: const Icon(Icons.article_outlined, size: 18),
-                      label: const Text('Copy Clean Thesis Text'),
-                      style: OutlinedButton.styleFrom(
+                    FilledButton.icon(
+                      onPressed: () => _runSelectedExport(c),
+                      icon: const Icon(Icons.file_download_outlined, size: 18),
+                      label: Text(
+                        _selectedExport == 'dossier_md' ||
+                                _selectedExport == 'thesis_text'
+                            ? 'Copy selected text'
+                            : 'Export selected file',
+                      ),
+                      style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(46),
-                        foregroundColor: EditorialColors.ink,
-                        side: const BorderSide(color: EditorialColors.hairline),
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    _exportButton(
-                        c,
-                        'Export Research Dossier as PDF',
-                        Icons.picture_as_pdf_outlined,
-                        () => _exporter.savePdf(
-                            fileName: 'research-dossier',
-                            text: c.exportDossierMarkdown())),
                     const SizedBox(height: 8),
-                    _exportButton(
-                        c,
-                        'Export Research Dossier as DOCX',
-                        Icons.article_outlined,
-                        () => _exporter.saveDocx(
-                            fileName: 'research-dossier',
-                            text: c.exportDossierMarkdown())),
-                    const SizedBox(height: 8),
-                    _exportButton(
-                        c,
-                        'Export Current Thesis as PDF',
-                        Icons.picture_as_pdf_outlined,
-                        () => _exporter.savePdf(
-                            fileName: 'thesis',
-                            text: c.thesisSession.currentText)),
-                    const SizedBox(height: 8),
-                    _exportButton(
-                        c,
-                        'Export Current Thesis as DOCX',
-                        Icons.article_outlined,
-                        () => _exporter.saveDocx(
-                            fileName: 'thesis',
-                            text: c.thesisSession.currentText)),
+                    ListenableBuilder(
+                      listenable: c,
+                      builder: (context, _) => SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        secondary: Icon(c.isDarkMode
+                            ? Icons.dark_mode_outlined
+                            : Icons.light_mode_outlined),
+                        title: const Text('Dark mode'),
+                        subtitle: const Text(
+                            'Use a darker appearance throughout the app'),
+                        value: c.isDarkMode,
+                        onChanged: c.setDarkMode,
+                      ),
+                    ),
                     const SizedBox(height: 18),
-                    const Divider(color: EditorialColors.hairline),
+                    Divider(color: EditorialColors.hairline),
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.all(14),
@@ -438,72 +462,25 @@ class _ExportAndEngineSheetState extends State<_ExportAndEngineSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Text('AI PROVIDER SETTINGS',
+                          Text('GEMINI API KEY',
                               style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                   color: EditorialColors.inkMuted)),
                           const SizedBox(height: 10),
-                          DropdownButtonFormField<String>(
-                            initialValue: _provider,
-                            decoration: const InputDecoration(
-                                labelText: 'Provider', isDense: true),
-                            items: const [
-                              DropdownMenuItem(
-                                  value: 'gemini', child: Text('Gemini')),
-                              DropdownMenuItem(
-                                  value: 'openai_compatible',
-                                  child: Text('OpenAI-compatible API')),
-                            ],
-                            onChanged: _saving
-                                ? null
-                                : (value) {
-                                    if (value == null) return;
-                                    setState(() {
-                                      _provider = value;
-                                      if (value == 'openai_compatible' &&
-                                          _baseUrlController.text
-                                              .contains('googleapis')) {
-                                        _baseUrlController.text =
-                                            'https://api.openai.com/v1';
-                                        _modelController.text = 'gpt-4o-mini';
-                                      } else if (value == 'gemini' &&
-                                          _baseUrlController.text
-                                              .contains('api.openai.com')) {
-                                        _baseUrlController.text =
-                                            'https://generativelanguage.googleapis.com/v1beta';
-                                        _modelController.text =
-                                            'gemini-3.8-flash';
-                                      }
-                                    });
-                                  },
-                          ),
-                          const SizedBox(height: 10),
                           TextField(
                             controller: _apiKeyController,
                             obscureText: true,
-                            autofillHints: const [AutofillHints.newPassword],
+                            keyboardType: TextInputType.visiblePassword,
+                            autofillHints: const [AutofillHints.password],
                             decoration: const InputDecoration(
-                              labelText: 'API key',
+                              labelText: 'Paste your Gemini API key',
                               hintText: 'Leave blank to keep the current key',
                               isDense: true,
                             ),
                           ),
-                          const SizedBox(height: 10),
-                          TextField(
-                            controller: _modelController,
-                            decoration: const InputDecoration(
-                                labelText: 'Model', isDense: true),
-                          ),
-                          const SizedBox(height: 10),
-                          TextField(
-                            controller: _baseUrlController,
-                            keyboardType: TextInputType.url,
-                            decoration: const InputDecoration(
-                                labelText: 'API base URL', isDense: true),
-                          ),
                           const SizedBox(height: 8),
-                          const Text(
+                          Text(
                             'AI requests are sent directly to the provider. On the web, browser users can inspect and extract the API key; use a server-side proxy for public deployment.',
                             style: TextStyle(
                                 fontSize: 12,
@@ -518,10 +495,11 @@ class _ExportAndEngineSheetState extends State<_ExportAndEngineSheet> {
                                     setState(() => _saving = true);
                                     try {
                                       await c.updateAiProviderConfig(
-                                        provider: _provider,
+                                        provider: 'gemini',
                                         apiKey: _apiKeyController.text,
-                                        model: _modelController.text,
-                                        baseUrl: _baseUrlController.text,
+                                        model: 'gemini-3.8-flash',
+                                        baseUrl:
+                                            'https://generativelanguage.googleapis.com/v1beta',
                                       );
                                       if (context.mounted) {
                                         Navigator.pop(context);
@@ -557,9 +535,9 @@ class _ExportAndEngineSheetState extends State<_ExportAndEngineSheet> {
                         await c.clearAll();
                         if (context.mounted) Navigator.pop(context);
                       },
-                      icon: const Icon(Icons.delete_outline,
+                      icon: Icon(Icons.delete_outline,
                           size: 18, color: EditorialColors.terracotta),
-                      label: const Text(
+                      label: Text(
                         'Clear Local Session',
                         style: TextStyle(color: EditorialColors.terracotta),
                       ),
@@ -573,25 +551,6 @@ class _ExportAndEngineSheetState extends State<_ExportAndEngineSheet> {
       ),
     );
   }
-
-  Widget _exportButton(WorkspaceController c, String label, IconData icon,
-          Future<void> Function() export) =>
-      OutlinedButton.icon(
-        onPressed: () async {
-          try {
-            await export();
-          } catch (error, stackTrace) {
-            c.reportFailure('Document export', error, stackTrace);
-          }
-        },
-        icon: Icon(icon, size: 18),
-        label: Text(label),
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(44),
-          foregroundColor: EditorialColors.ink,
-          side: const BorderSide(color: EditorialColors.hairline),
-        ),
-      );
 }
 
 class _DesktopNavTab extends StatelessWidget {

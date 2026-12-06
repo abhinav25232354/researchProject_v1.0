@@ -13,7 +13,7 @@ flutter run
 
 ## AI provider settings
 
-Open **Export & AI Provider** in the app to choose Gemini or an OpenAI-compatible provider, enter an API key, model, and API base URL, and save. Keys are not bundled with the app; settings are kept on the device (in browser storage on web). The app works independently for local PDF reading and writing without configuring an AI key. Export the research dossier or current thesis to PDF or DOCX from the same panel.
+Open **Export & AI Provider** in the app and paste your Gemini API key. The app selects its Gemini model and service URL automatically. Keys are not bundled with the app; settings are kept on the device (in browser storage on web). The app works independently for local PDF reading and writing without configuring an AI key. Choose an export format from the dropdown to save the research dossier or current thesis as PDF or DOCX, or copy either text version.
 
 AI requests go from the app directly to the selected provider. A key bundled in a native app can be extracted; a key used by a website can be inspected by visitors and browser storage can be read. Use a trusted server-side proxy for public deployments. Some provider endpoints also require CORS support for browser requests. A Gemini chat subscription is separate from Gemini Developer API access, which may have separate usage limits and billing.
 

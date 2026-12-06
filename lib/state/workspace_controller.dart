@@ -13,6 +13,7 @@ class WorkspaceController extends ChangeNotifier {
   final WorkspaceStorage storage;
 
   int activeTabIndex = 0;
+  bool isDarkMode = false;
 
   List<ResearchDocument> documents = [];
   TaxonomyResult? taxonomy;
@@ -46,6 +47,7 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> init() async {
+    isDarkMode = await storage.loadDarkMode();
     final savedAiConfig = await storage.loadAiProviderConfig();
     aiProviderConfig =
         savedAiConfig ?? await ollamaService.loadProviderConfig();
@@ -110,6 +112,17 @@ class WorkspaceController extends ChangeNotifier {
   void setTab(int index) {
     activeTabIndex = index;
     notifyListeners();
+  }
+
+  Future<void> setDarkMode(bool enabled) async {
+    if (isDarkMode == enabled) return;
+    isDarkMode = enabled;
+    notifyListeners();
+    try {
+      await storage.saveDarkMode(enabled);
+    } catch (error, stackTrace) {
+      _logFailure('Saving appearance settings', error, stackTrace);
+    }
   }
 
   void _logFailure(String action, Object error, StackTrace stackTrace) {

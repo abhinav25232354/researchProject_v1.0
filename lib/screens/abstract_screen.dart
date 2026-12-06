@@ -78,7 +78,7 @@ class _AbstractScreenState extends State<AbstractScreen> {
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                       const SizedBox(height: 4),
-                      const Text(
+                      Text(
                         'Select an uploaded PDF or paste your completed manuscript to generate a structured or single-paragraph abstract.',
                         style: TextStyle(
                           fontSize: 13,
@@ -236,7 +236,7 @@ class _AbstractScreenState extends State<AbstractScreen> {
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: abs == null
-                ? const Padding(
+                ? Padding(
                     padding: EdgeInsets.symmetric(vertical: 48),
                     child: Center(
                       child: Text(
@@ -285,7 +285,7 @@ class _AbstractScreenState extends State<AbstractScreen> {
                         abs.suggestedTitle,
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
-                      const Divider(height: 22, color: EditorialColors.hairline),
+                      Divider(height: 22, color: EditorialColors.hairline),
                       SelectableText(
                         abs.abstractText,
                         style: EditorialTheme.proseStyle(fontSize: 15),
@@ -294,14 +294,14 @@ class _AbstractScreenState extends State<AbstractScreen> {
                         const SizedBox(height: 14),
                         Text(
                           'Keywords: ${abs.keywords.join(' · ')}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: EditorialColors.inkMuted,
                           ),
                         ),
                       ],
-                      const Divider(height: 26, color: EditorialColors.hairline),
-                      const Text(
+                      Divider(height: 26, color: EditorialColors.hairline),
+                      Text(
                         'SECTIONAL BREAKDOWN',
                         style: TextStyle(
                           fontSize: 11,
@@ -325,7 +325,7 @@ class _AbstractScreenState extends State<AbstractScreen> {
                             children: [
                               Text(
                                 entry.$1,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                   color: EditorialColors.inkMuted,
