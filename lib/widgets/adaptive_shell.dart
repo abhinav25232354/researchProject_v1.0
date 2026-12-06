@@ -143,7 +143,7 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                             label: const Text('Export'),
                             style: FilledButton.styleFrom(
                               backgroundColor: EditorialColors.ink,
-                              foregroundColor: Colors.white,
+                              foregroundColor: EditorialColors.paper,
                               minimumSize: const Size(0, 38),
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 14, vertical: 8),
@@ -386,39 +386,56 @@ class _ExportAndEngineSheetState extends State<_ExportAndEngineSheet> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    DropdownButtonFormField<String>(
-                      initialValue: _selectedExport,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Choose an export',
-                        prefixIcon: Icon(Icons.file_download_outlined),
-                        isDense: true,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4, bottom: 8),
+                            child: Text(
+                              'Choose an export',
+                              style: Theme.of(context).textTheme.labelLarge,
+                            ),
+                          ),
+                          DropdownButtonFormField<String>(
+                            initialValue: _selectedExport,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              prefixIcon: Icon(Icons.file_download_outlined),
+                              isDense: true,
+                              contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 8),
+                            ),
+                            items: const [
+                              DropdownMenuItem(
+                                  value: 'dossier_pdf',
+                                  child: Text('Research dossier · PDF')),
+                              DropdownMenuItem(
+                                  value: 'dossier_docx',
+                                  child: Text('Research dossier · DOCX')),
+                              DropdownMenuItem(
+                                  value: 'thesis_pdf',
+                                  child: Text('Current thesis · PDF')),
+                              DropdownMenuItem(
+                                  value: 'thesis_docx',
+                                  child: Text('Current thesis · DOCX')),
+                              DropdownMenuItem(
+                                  value: 'dossier_md',
+                                  child:
+                                      Text('Copy research dossier · Markdown')),
+                              DropdownMenuItem(
+                                  value: 'thesis_text',
+                                  child: Text('Copy clean thesis text')),
+                            ],
+                            onChanged: (value) {
+                              if (value != null) {
+                                setState(() => _selectedExport = value);
+                              }
+                            },
+                          ),
+                        ],
                       ),
-                      items: const [
-                        DropdownMenuItem(
-                            value: 'dossier_pdf',
-                            child: Text('Research dossier · PDF')),
-                        DropdownMenuItem(
-                            value: 'dossier_docx',
-                            child: Text('Research dossier · DOCX')),
-                        DropdownMenuItem(
-                            value: 'thesis_pdf',
-                            child: Text('Current thesis · PDF')),
-                        DropdownMenuItem(
-                            value: 'thesis_docx',
-                            child: Text('Current thesis · DOCX')),
-                        DropdownMenuItem(
-                            value: 'dossier_md',
-                            child: Text('Copy research dossier · Markdown')),
-                        DropdownMenuItem(
-                            value: 'thesis_text',
-                            child: Text('Copy clean thesis text')),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) {
-                          setState(() => _selectedExport = value);
-                        }
-                      },
                     ),
                     const SizedBox(height: 10),
                     FilledButton.icon(
