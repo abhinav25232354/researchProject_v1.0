@@ -1,4 +1,4 @@
-package com.example.folio_thesis
+﻿package com.thesismate.app
 
 import io.flutter.embedding.android.FlutterActivity
 

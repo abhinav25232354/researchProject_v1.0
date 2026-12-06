@@ -32,6 +32,30 @@ class OllamaService {
         preferredModel = initialModel,
         _http = client ?? http.Client();
 
+  Future<Map<String, dynamic>> loadProviderConfig() async {
+    if (_providerConfig != null) {
+      return Map<String, dynamic>.from(_providerConfig!);
+    }
+    try {
+      _providerConfig = jsonDecode(
+        await rootBundle.loadString('assets/ai_credentials.json'),
+      ) as Map<String, dynamic>;
+      return Map<String, dynamic>.from(_providerConfig!);
+    } catch (_) {
+      throw const FriendlyException(
+        title: 'AI Settings Could Not Be Read',
+        message: 'The AI credentials file is missing or is not valid JSON.',
+        hint:
+            'Restore assets/ai_credentials.json using assets/ai_credentials.example.json as a template.',
+        isModelIssue: true,
+      );
+    }
+  }
+
+  void configureProvider(Map<String, dynamic> config) {
+    _providerConfig = Map<String, dynamic>.from(config);
+  }
+
   String _nextId(String prefix) {
     _idCounter++;
     return '${prefix}_${DateTime.now().microsecondsSinceEpoch}_$_idCounter';
@@ -122,7 +146,8 @@ class OllamaService {
             : null,
       );
     } catch (error, stackTrace) {
-      debugPrint('Folio & Thesis: Ollama status request failed: $error\n$stackTrace');
+      debugPrint(
+          'Folio & Thesis: Ollama status request failed: $error\n$stackTrace');
       return OllamaStatus(
         connected: false,
         baseUrl: targetUrl,
@@ -177,30 +202,22 @@ class OllamaService {
     required String systemPrompt,
     required String userPrompt,
   }) async {
-    try {
-      _providerConfig ??= jsonDecode(
-        await rootBundle.loadString('assets/ai_credentials.json'),
-      ) as Map<String, dynamic>;
-    } catch (_) {
-      throw const FriendlyException(
-        title: 'AI Settings Could Not Be Read',
-        message: 'The AI credentials file is missing or is not valid JSON.',
-        hint: 'Restore assets/ai_credentials.json with provider, apiKey, model, and baseUrl fields.',
-        isModelIssue: true,
-      );
-    }
-
-    final cfg = _providerConfig!;
+    final cfg = await loadProviderConfig();
     final provider = (cfg['provider'] as String? ?? 'gemini').toLowerCase();
     final apiKey = (cfg['apiKey'] as String? ?? '').trim();
     final model = (cfg['model'] as String? ?? '').trim();
-    final base = (cfg['baseUrl'] as String? ?? '').trim().replaceAll(RegExp(r'/+$'), '');
+    final base =
+        (cfg['baseUrl'] as String? ?? '').trim().replaceAll(RegExp(r'/+$'), '');
     final seconds = (cfg['timeoutSeconds'] as num?)?.toInt() ?? 180;
-    if (apiKey.isEmpty || model.isEmpty || base.isEmpty) {
+    if (apiKey.isEmpty ||
+        apiKey == 'PASTE_YOUR_API_KEY_HERE' ||
+        model.isEmpty ||
+        base.isEmpty) {
       throw const FriendlyException(
-        title: 'AI Settings Need a Quick Look',
-        message: 'The provider, API key, model, or base URL is blank.',
-        hint: 'Fill in those fields in assets/ai_credentials.json and restart the app.',
+        title: 'Add an AI API Key to Get Started',
+        message: 'No usable API key is configured for the selected provider.',
+        hint:
+            'Open Export & AI Provider, enter your key and model details, then save your settings.',
         isModelIssue: true,
       );
     }
@@ -211,15 +228,32 @@ class OllamaService {
       late final Map<String, dynamic> body;
       final prompt = '$systemPrompt\n\n$userPrompt';
       if (provider == 'gemini') {
-        endpoint = Uri.parse('$base/models/${Uri.encodeComponent(model)}:generateContent');
-        headers = {'Content-Type': 'application/json', 'x-goog-api-key': apiKey};
+        endpoint = Uri.parse(
+            '$base/models/${Uri.encodeComponent(model)}:generateContent');
+        headers = {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        };
         body = {
-          'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
-          'generationConfig': {'temperature': 0.2, 'responseMimeType': 'application/json'},
+          'contents': [
+            {
+              'role': 'user',
+              'parts': [
+                {'text': prompt}
+              ]
+            }
+          ],
+          'generationConfig': {
+            'temperature': 0.2,
+            'responseMimeType': 'application/json'
+          },
         };
       } else if (provider == 'openai_compatible') {
         endpoint = Uri.parse('$base/chat/completions');
-        headers = {'Content-Type': 'application/json', 'Authorization': 'Bearer $apiKey'};
+        headers = {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $apiKey'
+        };
         body = {
           'model': model,
           'temperature': 0.2,
@@ -233,26 +267,36 @@ class OllamaService {
         throw FriendlyException(
           title: 'AI Provider Not Recognized',
           message: 'The provider "$provider" is not supported.',
-          hint: 'Choose gemini or openai_compatible in assets/ai_credentials.json.',
+          hint:
+              'Choose gemini or openai_compatible in assets/ai_credentials.json.',
           isModelIssue: true,
         );
       }
 
-      final res = await _http.post(endpoint, headers: headers, body: jsonEncode(body))
+      final res = await _http
+          .post(endpoint, headers: headers, body: jsonEncode(body))
           .timeout(Duration(seconds: seconds));
       if (res.statusCode < 200 || res.statusCode >= 300) {
         final detail = _apiErrorMessage(res.body);
         final hint = switch (res.statusCode) {
-          400 => 'Check that the selected model supports content generation and that your input is not too long.',
-          401 || 403 => 'The API key may be invalid, restricted, or not enabled for this API. Check it in AI Settings.',
-          404 => 'The model name or provider endpoint could not be found. Check model and baseUrl.',
-          429 => 'The provider is busy or the account has reached a usage limit. Wait a moment or review your API plan.',
-          >= 500 => 'The AI provider is having trouble. Please try again shortly.',
+          400 =>
+            'Check that the selected model supports content generation and that your input is not too long.',
+          401 ||
+          403 =>
+            'The API key may be invalid, restricted, or not enabled for this API. Check it in AI Settings.',
+          404 =>
+            'The model name or provider endpoint could not be found. Check model and baseUrl.',
+          429 =>
+            'The provider is busy or the account has reached a usage limit. Wait a moment or review your API plan.',
+          >= 500 =>
+            'The AI provider is having trouble. Please try again shortly.',
           _ => 'Check the provider settings and try again.',
         };
         throw FriendlyException(
           title: 'The AI Provider Could Not Finish',
-          message: detail.isEmpty ? 'The provider returned status ${res.statusCode}.' : detail,
+          message: detail.isEmpty
+              ? 'The provider returned status ${res.statusCode}.'
+              : detail,
           hint: hint,
           isModelIssue: true,
         );
@@ -262,14 +306,21 @@ class OllamaService {
       if (provider == 'gemini') {
         final candidates = payload['candidates'] as List<dynamic>? ?? const [];
         final content = candidates.isEmpty ? null : candidates.first['content'];
-        final parts = content is Map ? content['parts'] as List<dynamic>? : null;
-        rawContent = (parts?.whereType<Map>().map((p) => p['text'] ?? '').join() ?? '').toString();
+        final parts =
+            content is Map ? content['parts'] as List<dynamic>? : null;
+        rawContent =
+            (parts?.whereType<Map>().map((p) => p['text'] ?? '').join() ?? '')
+                .toString();
         if (rawContent.isEmpty) {
-          final blockReason = (payload['promptFeedback'] as Map?)?['blockReason'];
+          final blockReason =
+              (payload['promptFeedback'] as Map?)?['blockReason'];
           throw FriendlyException(
             title: 'The Draft Could Not Be Generated',
-            message: blockReason == null ? 'The provider returned an empty answer.' : 'The request was blocked by the provider safety filters ($blockReason).',
-            hint: 'Review the source text and try again with a shorter or rephrased request.',
+            message: blockReason == null
+                ? 'The provider returned an empty answer.'
+                : 'The request was blocked by the provider safety filters ($blockReason).',
+            hint:
+                'Review the source text and try again with a shorter or rephrased request.',
             isModelIssue: true,
           );
         }
@@ -282,8 +333,10 @@ class OllamaService {
       if (result.isEmpty) {
         throw const FriendlyException(
           title: 'The Response Was Not in the Expected Format',
-          message: 'The AI replied, but its answer could not be read as structured content.',
-          hint: 'Please try once more. If it continues, choose a model with JSON output support.',
+          message:
+              'The AI replied, but its answer could not be read as structured content.',
+          hint:
+              'Please try once more. If it continues, choose a model with JSON output support.',
           isModelIssue: true,
         );
       }
@@ -294,14 +347,17 @@ class OllamaService {
       throw FriendlyException(
         title: 'The AI Is Taking Longer Than Expected',
         message: 'The request did not finish within $seconds seconds.',
-        hint: 'Try a shorter manuscript or retry when the provider is less busy.',
+        hint:
+            'Try a shorter manuscript or retry when the provider is less busy.',
         isModelIssue: true,
       );
     } on http.ClientException catch (error) {
       throw FriendlyException(
         title: 'Could Not Reach the AI Provider',
-        message: 'A network connection issue interrupted the request (${error.message}).',
-        hint: 'Check your internet connection and provider baseUrl, then try again.',
+        message:
+            'A network connection issue interrupted the request (${error.message}).',
+        hint:
+            'Check your internet connection and provider baseUrl, then try again.',
         isModelIssue: true,
       );
     } catch (error, stackTrace) {
@@ -321,7 +377,9 @@ class OllamaService {
       final error = data['error'];
       if (error is Map) return (error['message'] ?? '').toString();
       return (error ?? '').toString();
-    } catch (_) { return ''; }
+    } catch (_) {
+      return '';
+    }
   }
 
   String _normalizeUrlValue(String? candidate, String fallbackTitle) {
@@ -411,8 +469,8 @@ $corpusBlocks''',
         final excerpts = (sub['sourceExcerpts'] as List<dynamic>? ?? [])
             .whereType<Map<String, dynamic>>()
             .map((ex) => SourceExcerpt(
-                  documentName:
-                      (ex['documentName'] as String?) ?? documents.first.fileName,
+                  documentName: (ex['documentName'] as String?) ??
+                      documents.first.fileName,
                   pageNumber: (ex['pageNumber'] as num?)?.toInt() ?? 1,
                   quote: (ex['quote'] as String?) ?? '',
                 ))
@@ -451,16 +509,17 @@ $corpusBlocks''',
 
     if (categories.isEmpty) {
       throw const FriendlyException(
-          title: 'Categorization Needs Another Try',
-          message: 'The AI provider did not return structured categories.',
-          hint:
-              'Try generating categories again, or check your configured model and input length.',
+        title: 'Categorization Needs Another Try',
+        message: 'The AI provider did not return structured categories.',
+        hint:
+            'Try generating categories again, or check your configured model and input length.',
         isModelIssue: true,
       );
     }
 
     return TaxonomyResult(
-      corpusSummary: (raw['corpusSummary'] as String?)?.trim().isNotEmpty == true
+      corpusSummary: (raw['corpusSummary'] as String?)?.trim().isNotEmpty ==
+              true
           ? (raw['corpusSummary'] as String).trim()
           : 'Synthesized ${categories.length} thematic categories across ${documents.length} PDF document(s).',
       generatedAt: DateTime.now().toIso8601String(),
@@ -595,8 +654,7 @@ Return valid JSON in this exact shape:
       );
     }
 
-    final clippedText =
-        text.length > 48000 ? text.substring(0, 48000) : text;
+    final clippedText = text.length > 48000 ? text.substring(0, 48000) : text;
     final safeWordTarget = math.max(100, math.min(500, targetWords));
     final formatInstruction = style == 'structured'
         ? 'Structured IMRaD abstract clearly covering Background, Objective, Methods, Results, and Conclusion in abstractText as well as the sections object.'

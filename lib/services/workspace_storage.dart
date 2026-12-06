@@ -63,6 +63,7 @@ class WorkspaceSnapshot {
 
 class WorkspaceStorage {
   static const String _workspaceKey = 'folio_thesis_workspace_v2';
+  static const String _aiProviderKey = 'thesis_mate_ai_provider_v1';
   static const String _ollamaUrlKey = 'folio_thesis_ollama_url_v1';
   static const String _ollamaModelKey = 'folio_thesis_ollama_model_v1';
 
@@ -76,11 +77,14 @@ class WorkspaceStorage {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       return WorkspaceSnapshot.fromJson(decoded);
     } catch (error, stackTrace) {
-      debugPrint('Folio & Thesis: saved workspace could not be decoded: $error\n$stackTrace');
+      debugPrint(
+          'Folio & Thesis: saved workspace could not be decoded: $error\n$stackTrace');
       throw const FriendlyException(
         title: 'Saved Workspace Needs Repair',
-        message: 'The saved research session could not be read, so it was not loaded.',
-        hint: 'Your new work can still be saved. If this keeps happening, clear the local session from Export & AI Provider.',
+        message:
+            'The saved research session could not be read, so it was not loaded.',
+        hint:
+            'Your new work can still be saved. If this keeps happening, clear the local session from Export & AI Provider.',
       );
     }
   }
@@ -93,6 +97,28 @@ class WorkspaceStorage {
   Future<void> clearWorkspace() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_workspaceKey);
+  }
+
+  Future<Map<String, dynamic>?> loadAiProviderConfig() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_aiProviderKey);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return jsonDecode(raw) as Map<String, dynamic>;
+    } catch (error, stackTrace) {
+      debugPrint(
+          'ThesisMate: saved AI settings could not be decoded: $error\n$stackTrace');
+      throw const FriendlyException(
+        title: 'AI Settings Need Repair',
+        message: 'The saved provider settings could not be read.',
+        hint: 'Open Export & AI Provider and save your settings again.',
+      );
+    }
+  }
+
+  Future<void> saveAiProviderConfig(Map<String, dynamic> config) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_aiProviderKey, jsonEncode(config));
   }
 
   Future<({String? url, String? model})> loadOllamaConfig() async {

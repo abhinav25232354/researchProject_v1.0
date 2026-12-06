@@ -127,7 +127,7 @@ class _FolioThesisAppState extends State<FolioThesisApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       navigatorKey: _navigatorKey,
-      title: 'Folio & Thesis',
+      title: 'ThesisMate',
       debugShowCheckedModeBanner: false,
       theme: EditorialTheme.buildLightTheme(),
       home: ListenableBuilder(

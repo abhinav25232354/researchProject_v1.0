@@ -1,24 +1,32 @@
-﻿# Folio & Thesis
+# ThesisMate
 
-A cross-platform Flutter research workspace for PDF extraction, thematic organization, academic abstract drafting, and thesis refinement.
+ThesisMate is a cross-platform academic research workspace for extracting text from PDFs, organizing research, drafting abstracts, and refining thesis writing. The same Flutter app runs as a web application, an installable web app (PWA), and native Android, iOS, Windows, macOS, and Linux apps.
 
-## AI provider setup
+`Thesis.png` is the shared brand image used for the in-app header, browser/PWA icons, desktop and mobile app icons, and launch screens. Replace it and rebuild the platform targets to update the branding.
 
-Abstract drafting, thesis refinement, categorization, and bibliography assistance use the provider in `assets/ai_credentials.json`. Copy `assets/ai_credentials.example.json` to that name and fill in your API key. The local credentials file is ignored by Git so it is not accidentally committed. Rebuild the app after editing the file.
-
-Supported provider values:
-
-- `gemini`: Gemini Developer API, using `x-goog-api-key` and `generateContent`.
-- `openai_compatible`: any provider exposing the OpenAI chat completions format. Set its `baseUrl`, `apiKey`, and `model` accordingly.
-
-Gemini chat subscriptions and Gemini Developer API access are separate products. The API key must be enabled for the Gemini Developer API, and API usage may have separate limits or billing. A Flutter app packages its JSON asset into the client, where a determined user can extract the key; use this setup for a private/local build. For public distribution, proxy AI calls through a server and keep the key there.
-
-## Run
+## Run locally
 
 ```sh
 flutter pub get
 flutter run
 ```
 
-The app also uses local PDF extraction and saves workspace content on-device. AI features require an internet connection.
+## AI provider settings
 
+Open **Export & AI Provider** in the app to choose Gemini or an OpenAI-compatible provider, enter an API key, model, and API base URL, and save. Settings are kept on the device (in browser storage on web). You can also provide the initial configuration in `assets/ai_credentials.json`; copy `assets/ai_credentials.example.json` to that filename and fill it in before building. The private JSON file is excluded from Git.
+
+AI requests go from the app directly to the selected provider. A key bundled in a native app can be extracted; a key used by a website can be inspected by visitors and browser storage can be read. Use a trusted server-side proxy for public deployments. Some provider endpoints also require CORS support for browser requests. A Gemini chat subscription is separate from Gemini Developer API access, which may have separate usage limits and billing.
+
+## Build outputs
+
+On a machine with Flutter installed and platform tooling configured:
+
+```sh
+flutter build web --release
+flutter build apk --release
+flutter build ipa --release --no-codesign
+```
+
+The web files are written to `build/web`. The Android APK is under `build/app/outputs/flutter-apk/` and is debug-signed for sideload testing; configure a release keystore before publishing to Google Play. iOS builds require macOS and Xcode; the unsigned IPA is written to `build/ios/ipa/`. An unsigned IPA is a packaging artifact and must be signed before it can be installed on a physical iPhone or distributed. GitHub Actions builds web, Android, Windows, macOS, and Linux artifacts in `.github/workflows/build-platforms.yml`; `.github/workflows/ios.yml` builds the unsigned iOS IPA.
+
+The web app should be hosted over HTTPS for installation and browser storage behavior. PDF text extraction runs locally; AI features require an internet connection.

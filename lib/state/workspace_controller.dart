@@ -20,6 +20,7 @@ class WorkspaceController extends ChangeNotifier {
   String abstractDraftSourceDocId = 'custom';
   AbstractResult? abstractResult;
   ThesisReviewSession thesisSession = ThesisReviewSession.empty();
+  Map<String, dynamic> aiProviderConfig = {};
 
   bool isHydrated = false;
   bool isExtracting = false;
@@ -45,6 +46,13 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> init() async {
+    final savedAiConfig = await storage.loadAiProviderConfig();
+    aiProviderConfig =
+        savedAiConfig ?? await ollamaService.loadProviderConfig();
+    if (savedAiConfig != null) {
+      ollamaService.configureProvider(savedAiConfig);
+    }
+
     final config = await storage.loadOllamaConfig();
     if ((config.url?.isNotEmpty ?? false) ||
         (config.model?.isNotEmpty ?? false)) {
@@ -110,8 +118,10 @@ class WorkspaceController extends ChangeNotifier {
         ? error
         : FriendlyException(
             title: '$action needs another try',
-            message: 'We could not complete this step because something went wrong.',
-            hint: 'Your work is still here. Please check your connection or available storage, then try again.',
+            message:
+                'We could not complete this step because something went wrong.',
+            hint:
+                'Your work is still here. Please check your connection or available storage, then try again.',
           );
     if (hasListeners) notifyListeners();
   }
@@ -128,7 +138,8 @@ class WorkspaceController extends ChangeNotifier {
     return ollamaService.checkStatus(overrideUrl);
   }
 
-  Future<List<PlatformFile>> _pickPdfFiles({required bool allowMultiple}) async {
+  Future<List<PlatformFile>> _pickPdfFiles(
+      {required bool allowMultiple}) async {
     if (allowMultiple) {
       return FilePicker.pickFiles(
         type: FileType.custom,
@@ -150,6 +161,29 @@ class WorkspaceController extends ChangeNotifier {
     ollamaService.configure(url: url, model: model);
     await storage.saveOllamaConfig(url: ollamaService.baseUrl, model: model);
     if (hasListeners) notifyListeners();
+  }
+
+  Future<void> updateAiProviderConfig({
+    required String provider,
+    required String apiKey,
+    required String model,
+    required String baseUrl,
+  }) async {
+    final config = <String, dynamic>{
+      ...aiProviderConfig,
+      'provider': provider.trim(),
+      'model': model.trim(),
+      'baseUrl': baseUrl.trim(),
+      if (apiKey.trim().isNotEmpty) 'apiKey': apiKey.trim(),
+    };
+    if (apiKey.trim().isEmpty &&
+        ((config['apiKey'] as String?)?.startsWith('PASTE_') ?? false)) {
+      config['apiKey'] = '';
+    }
+    await storage.saveAiProviderConfig(config);
+    aiProviderConfig = config;
+    ollamaService.configureProvider(config);
+    notifyListeners();
   }
 
   Future<void> pickAndExtractPdfs({bool allowMultiple = true}) async {
@@ -332,9 +366,8 @@ class WorkspaceController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final doc = documents
-          .where((d) => d.id == abstractDraftSourceDocId)
-          .firstOrNull;
+      final doc =
+          documents.where((d) => d.id == abstractDraftSourceDocId).firstOrNull;
       final label = doc?.fileName ?? 'Pasted Manuscript';
       abstractResult = await ollamaService.generateAbstract(
         text: abstractDraftSourceText,

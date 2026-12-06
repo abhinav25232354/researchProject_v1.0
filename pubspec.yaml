@@ -1,7 +1,6 @@
 name: folio_thesis
 description: >-
-  100% offline cross-platform editorial academic research studio powered by local
-  Ollama and on-device PDF extraction across phone, tablet, and desktop.
+  Cross-platform academic research studio for PDF extraction, writing, and thesis refinement.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -27,3 +26,4 @@ flutter:
 
   assets:
     - assets/ai_credentials.json
+    - Thesis.png

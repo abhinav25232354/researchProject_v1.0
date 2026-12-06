@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../models/research_models.dart';
 import '../state/workspace_controller.dart';
 import '../theme/editorial_theme.dart';
 
@@ -21,9 +20,17 @@ class AdaptiveShell extends StatefulWidget {
 class _AdaptiveShellState extends State<AdaptiveShell> {
   static const _destinations = [
     (label: 'Documents', shortLabel: 'Docs', icon: Icons.description_outlined),
-    (label: 'Taxonomy', shortLabel: 'Topics', icon: Icons.account_tree_outlined),
+    (
+      label: 'Taxonomy',
+      shortLabel: 'Topics',
+      icon: Icons.account_tree_outlined
+    ),
     (label: 'Abstract', shortLabel: 'Abstract', icon: Icons.menu_book_outlined),
-    (label: 'Refine Thesis', shortLabel: 'Refine', icon: Icons.spellcheck_outlined),
+    (
+      label: 'Refine Thesis',
+      shortLabel: 'Refine',
+      icon: Icons.spellcheck_outlined
+    ),
   ];
 
   void _openExportAndEngineSheet(BuildContext context) {
@@ -72,12 +79,13 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                       ),
                       child: Row(
                         children: [
-                          Text(
-                            'Folio & Thesis',
-                            style: EditorialTheme.displayStyle(
-                              fontSize: isPhone ? 18 : 20,
-                              fontWeight: FontWeight.w600,
-                              color: EditorialColors.ink,
+                          Semantics(
+                            label: 'ThesisMate',
+                            child: Image.asset(
+                              'Thesis.png',
+                              width: isPhone ? 48 : 58,
+                              height: isPhone ? 48 : 58,
+                              fit: BoxFit.contain,
                             ),
                           ),
                           if (isDesktop) ...[
@@ -200,7 +208,7 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
   }
 }
 
-class _ExportAndEngineSheet extends StatelessWidget {
+class _ExportAndEngineSheet extends StatefulWidget {
   final WorkspaceController controller;
   final BuildContext parentContext;
 
@@ -210,8 +218,42 @@ class _ExportAndEngineSheet extends StatelessWidget {
   });
 
   @override
+  State<_ExportAndEngineSheet> createState() => _ExportAndEngineSheetState();
+}
+
+class _ExportAndEngineSheetState extends State<_ExportAndEngineSheet> {
+  late final TextEditingController _apiKeyController;
+  late final TextEditingController _modelController;
+  late final TextEditingController _baseUrlController;
+  late String _provider;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final config = widget.controller.aiProviderConfig;
+    _provider = (config['provider'] as String?) ?? 'gemini';
+    _apiKeyController = TextEditingController();
+    _modelController = TextEditingController(
+      text: (config['model'] as String?) ?? 'gemini-3.8-flash',
+    );
+    _baseUrlController = TextEditingController(
+      text: (config['baseUrl'] as String?) ??
+          'https://generativelanguage.googleapis.com/v1beta',
+    );
+  }
+
+  @override
+  void dispose() {
+    _apiKeyController.dispose();
+    _modelController.dispose();
+    _baseUrlController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final c = controller;
+    final c = widget.controller;
     return SafeArea(
       top: false,
       child: Center(
@@ -228,82 +270,187 @@ class _ExportAndEngineSheet extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-          Text(
-            'Export & AI Provider',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: () async {
-              final md = c.exportDossierMarkdown();
-              await Clipboard.setData(ClipboardData(text: md));
-              if (context.mounted) {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(parentContext).showSnackBar(
-                  const SnackBar(
-                    content: Text('Full Markdown dossier copied to clipboard.'),
+                Text(
+                  'Export & AI Provider',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final md = c.exportDossierMarkdown();
+                    await Clipboard.setData(ClipboardData(text: md));
+                    if (context.mounted) {
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(widget.parentContext).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                              'Full Markdown dossier copied to clipboard.'),
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.copy_all_outlined, size: 18),
+                  label: const Text('Copy Full Research Dossier (.md)'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(46),
+                    foregroundColor: EditorialColors.ink,
+                    side: const BorderSide(color: EditorialColors.hairline),
                   ),
-                );
-              }
-            },
-            icon: const Icon(Icons.copy_all_outlined, size: 18),
-            label: const Text('Copy Full Research Dossier (.md)'),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(46),
-              foregroundColor: EditorialColors.ink,
-              side: const BorderSide(color: EditorialColors.hairline),
-            ),
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: () async {
-              final thesis = c.thesisSession.currentText;
-              await Clipboard.setData(ClipboardData(text: thesis));
-              if (context.mounted) {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(parentContext).showSnackBar(
-                  const SnackBar(
-                    content: Text('Current thesis text copied to clipboard.'),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final thesis = c.thesisSession.currentText;
+                    await Clipboard.setData(ClipboardData(text: thesis));
+                    if (context.mounted) {
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(widget.parentContext).showSnackBar(
+                        const SnackBar(
+                          content:
+                              Text('Current thesis text copied to clipboard.'),
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.article_outlined, size: 18),
+                  label: const Text('Copy Clean Thesis Text'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(46),
+                    foregroundColor: EditorialColors.ink,
+                    side: const BorderSide(color: EditorialColors.hairline),
                   ),
-                );
-              }
-            },
-            icon: const Icon(Icons.article_outlined, size: 18),
-            label: const Text('Copy Clean Thesis Text'),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(46),
-              foregroundColor: EditorialColors.ink,
-              side: const BorderSide(color: EditorialColors.hairline),
-            ),
-          ),
-          const SizedBox(height: 18),
-          const Divider(color: EditorialColors.hairline),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: EditorialColors.paper,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: EditorialColors.hairline),
-            ),
-            child: const Text(
-              'AI writing and refinement use assets/ai_credentials.json. Edit that file and rebuild the app to change provider, API key, model, or endpoint. AI features need an internet connection.',
-              style: TextStyle(fontSize: 13, height: 1.5),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextButton.icon(
-            onPressed: () async {
-              await c.clearAll();
-              if (context.mounted) Navigator.pop(context);
-            },
-            icon: const Icon(Icons.delete_outline,
-                size: 18, color: EditorialColors.terracotta),
-            label: const Text(
-              'Clear Local Session',
-              style: TextStyle(color: EditorialColors.terracotta),
-            ),
-          ),
+                ),
+                const SizedBox(height: 18),
+                const Divider(color: EditorialColors.hairline),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: EditorialColors.paper,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: EditorialColors.hairline),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text('AI PROVIDER SETTINGS',
+                          style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: EditorialColors.inkMuted)),
+                      const SizedBox(height: 10),
+                      DropdownButtonFormField<String>(
+                        initialValue: _provider,
+                        decoration: const InputDecoration(
+                            labelText: 'Provider', isDense: true),
+                        items: const [
+                          DropdownMenuItem(
+                              value: 'gemini', child: Text('Gemini')),
+                          DropdownMenuItem(
+                              value: 'openai_compatible',
+                              child: Text('OpenAI-compatible API')),
+                        ],
+                        onChanged: _saving
+                            ? null
+                            : (value) {
+                                if (value == null) return;
+                                setState(() {
+                                  _provider = value;
+                                  if (value == 'openai_compatible' &&
+                                      _baseUrlController.text
+                                          .contains('googleapis')) {
+                                    _baseUrlController.text =
+                                        'https://api.openai.com/v1';
+                                    _modelController.text = 'gpt-4o-mini';
+                                  } else if (value == 'gemini' &&
+                                      _baseUrlController.text
+                                          .contains('api.openai.com')) {
+                                    _baseUrlController.text =
+                                        'https://generativelanguage.googleapis.com/v1beta';
+                                    _modelController.text = 'gemini-3.8-flash';
+                                  }
+                                });
+                              },
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _apiKeyController,
+                        obscureText: true,
+                        autofillHints: const [AutofillHints.newPassword],
+                        decoration: const InputDecoration(
+                          labelText: 'API key',
+                          hintText: 'Leave blank to keep the current key',
+                          isDense: true,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _modelController,
+                        decoration: const InputDecoration(
+                            labelText: 'Model', isDense: true),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _baseUrlController,
+                        keyboardType: TextInputType.url,
+                        decoration: const InputDecoration(
+                            labelText: 'API base URL', isDense: true),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'AI requests are sent directly to the provider. On the web, browser users can inspect and extract the API key; use a server-side proxy for public deployment.',
+                        style: TextStyle(
+                            fontSize: 12,
+                            height: 1.4,
+                            color: EditorialColors.inkMuted),
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: _saving
+                            ? null
+                            : () async {
+                                setState(() => _saving = true);
+                                try {
+                                  await c.updateAiProviderConfig(
+                                    provider: _provider,
+                                    apiKey: _apiKeyController.text,
+                                    model: _modelController.text,
+                                    baseUrl: _baseUrlController.text,
+                                  );
+                                  if (context.mounted) Navigator.pop(context);
+                                } catch (error, stackTrace) {
+                                  c.reportFailure('Saving AI provider settings',
+                                      error, stackTrace);
+                                } finally {
+                                  if (mounted) setState(() => _saving = false);
+                                }
+                              },
+                        icon: _saving
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.save_outlined, size: 18),
+                        label: Text(_saving ? 'Saving...' : 'Save AI Settings'),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextButton.icon(
+                  onPressed: () async {
+                    await c.clearAll();
+                    if (context.mounted) Navigator.pop(context);
+                  },
+                  icon: const Icon(Icons.delete_outline,
+                      size: 18, color: EditorialColors.terracotta),
+                  label: const Text(
+                    'Clear Local Session',
+                    style: TextStyle(color: EditorialColors.terracotta),
+                  ),
+                ),
               ],
             ),
           ),

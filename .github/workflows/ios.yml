@@ -1,5 +1,12 @@
 name: Build Unsigned iOS IPA
-on: [workflow_dispatch]
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   build-ios:
@@ -9,14 +16,13 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
+      - name: Prepare local provider template
+        run: cp assets/ai_credentials.example.json assets/ai_credentials.json
       - run: flutter pub get
-      - run: flutter build ios --release --no-codesign
-      - name: Package IPA
-        run: |
-          mkdir -p Payload
-          cp -r build/ios/iphoneos/Runner.app Payload/
-          zip -r app-unsigned.ipa Payload
+      - run: flutter build ipa --release --no-codesign
       - uses: actions/upload-artifact@v4
         with:
-          name: unsigned-ipa
-          path: app-unsigned.ipa
+          name: thesismate-ios-unsigned-ipa
+          path: build/ios/ipa/*.ipa
+          if-no-files-found: error

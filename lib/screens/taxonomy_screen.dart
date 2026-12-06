@@ -25,8 +25,10 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
     try {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } catch (error, stackTrace) {
-      debugPrint('Folio & Thesis: could not open external link: $error\n$stackTrace');
-      widget.controller.reportFailure('Opening the source link', error, stackTrace);
+      debugPrint(
+          'Folio & Thesis: could not open external link: $error\n$stackTrace');
+      widget.controller
+          .reportFailure('Opening the source link', error, stackTrace);
     }
   }
 
@@ -361,7 +363,8 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
     if (category == null || sub == null) {
       return const Card(
         child: Center(
-          child: Text('Select a sub-category to inspect resources and citations.'),
+          child:
+              Text('Select a sub-category to inspect resources and citations.'),
         ),
       );
     }
@@ -439,7 +442,8 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
                               Expanded(
                                 child: Text(
                                   e.value,
-                                  style: const TextStyle(fontSize: 14, height: 1.5),
+                                  style: const TextStyle(
+                                      fontSize: 14, height: 1.5),
                                 ),
                               ),
                             ],
