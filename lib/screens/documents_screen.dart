@@ -56,11 +56,14 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                 else ...[
                   SegmentedButton<int>(
                     segments: [
-                      ButtonSegment(value: 0, label: Text('Files (${docs.length})')),
-                      const ButtonSegment(value: 1, label: Text('Extracted Text')),
+                      ButtonSegment(
+                          value: 0, label: Text('Files (${docs.length})')),
+                      const ButtonSegment(
+                          value: 1, label: Text('Extracted Text')),
                     ],
                     selected: {_mobilePaneIndex},
-                    onSelectionChanged: (sel) => setState(() => _mobilePaneIndex = sel.first),
+                    onSelectionChanged: (sel) =>
+                        setState(() => _mobilePaneIndex = sel.first),
                   ),
                   const SizedBox(height: 12),
                   _mobilePaneIndex == 0
@@ -185,8 +188,8 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                       ),
                     )
                   : const Icon(Icons.upload_file_outlined, size: 18),
-              label: Text(
-                  c.isExtracting ? 'Extracting...' : 'Select PDF Files'),
+              label:
+                  Text(c.isExtracting ? 'Extracting...' : 'Select PDF Files'),
               style: FilledButton.styleFrom(
                 backgroundColor: EditorialColors.lapis,
                 foregroundColor: Colors.white,
@@ -248,8 +251,12 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
               ),
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(44),
-                backgroundColor: Colors.white,
-                foregroundColor: EditorialColors.lapis,
+                backgroundColor: EditorialColors.isDarkMode
+                    ? EditorialColors.limestone
+                    : Colors.white,
+                foregroundColor: EditorialColors.isDarkMode
+                    ? EditorialColors.ink
+                    : EditorialColors.lapis,
                 side: BorderSide(color: EditorialColors.lapis),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -318,11 +325,8 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   }
 
   Widget _buildDocumentList(
-    WorkspaceController c,
-    List<ResearchDocument> docs,
-    bool isDesktop,
-    {bool mobile = false}
-  ) {
+      WorkspaceController c, List<ResearchDocument> docs, bool isDesktop,
+      {bool mobile = false}) {
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -350,117 +354,116 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
             ),
           ),
           if (mobile)
-            ...List.generate(docs.length, (index) => _documentRow(c, docs, isDesktop, index))
+            ...List.generate(
+                docs.length, (index) => _documentRow(c, docs, isDesktop, index))
           else
-          Expanded(
-            child: ListView.separated(
-              itemCount: docs.length,
-              separatorBuilder: (_, __) =>
-                  Divider(height: 1, color: EditorialColors.hairline),
-              itemBuilder: (context, index) => _documentRow(c, docs, isDesktop, index),
+            Expanded(
+              child: ListView.separated(
+                itemCount: docs.length,
+                separatorBuilder: (_, __) =>
+                    Divider(height: 1, color: EditorialColors.hairline),
+                itemBuilder: (context, index) =>
+                    _documentRow(c, docs, isDesktop, index),
+              ),
             ),
-          ),
         ],
       ),
     );
   }
 
-  Widget _documentRow(WorkspaceController c, List<ResearchDocument> docs, bool isDesktop, int index) {
-                final doc = docs[index];
-                final isSelected = _activeDoc?.id == doc.id;
-                return Container(
+  Widget _documentRow(WorkspaceController c, List<ResearchDocument> docs,
+      bool isDesktop, int index) {
+    final doc = docs[index];
+    final isSelected = _activeDoc?.id == doc.id;
+    return Container(
+      color: isSelected
+          ? EditorialColors.limestone.withValues(alpha: 0.6)
+          : Colors.transparent,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            onTap: () {
+              setState(() {
+                _selectedDocId = doc.id;
+                _selectedPage = null;
+                if (!isDesktop) _mobilePaneIndex = 1;
+              });
+            },
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.picture_as_pdf_outlined,
+                  size: 18,
                   color: isSelected
-                      ? EditorialColors.limestone.withValues(alpha: 0.6)
-                      : Colors.transparent,
-                  padding: const EdgeInsets.all(14),
+                      ? EditorialColors.lapis
+                      : EditorialColors.inkMuted,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      InkWell(
-                        onTap: () {
-                          setState(() {
-                            _selectedDocId = doc.id;
-                            _selectedPage = null;
-                            if (!isDesktop) _mobilePaneIndex = 1;
-                          });
-                        },
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              Icons.picture_as_pdf_outlined,
-                              size: 18,
-                              color: isSelected
-                                  ? EditorialColors.lapis
-                                  : EditorialColors.inkMuted,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    doc.fileName,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                      color: isSelected
-                                          ? EditorialColors.lapis
-                                          : EditorialColors.ink,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    '${doc.pageCount} pp · ${doc.wordCount} words',
-                                    style: EditorialTheme.monoStyle(fontSize: 11),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+                      Text(
+                        doc.fileName,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: isSelected
+                              ? EditorialColors.lapis
+                              : EditorialColors.ink,
                         ),
                       ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 6,
-                        children: [
-                          TextButton(
-                            onPressed: () => c.sendDocToAbstract(doc),
-                            style: TextButton.styleFrom(
-                              minimumSize: const Size(0, 36),
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 8),
-                            ),
-                            child: const Text('Make Abstract',
-                                style: TextStyle(fontSize: 12)),
-                          ),
-                          TextButton(
-                            onPressed: () => c.sendDocToThesis(doc),
-                            style: TextButton.styleFrom(
-                              minimumSize: const Size(0, 36),
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 8),
-                            ),
-                            child: const Text('Refine Thesis',
-                                style: TextStyle(fontSize: 12)),
-                          ),
-                          TextButton(
-                            onPressed: () => c.removeDocument(doc.id),
-                            style: TextButton.styleFrom(
-                              minimumSize: const Size(0, 36),
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 8),
-                              foregroundColor: EditorialColors.terracotta,
-                            ),
-                            child: const Text('Remove',
-                                style: TextStyle(fontSize: 12)),
-                          ),
-                        ],
+                      const SizedBox(height: 4),
+                      Text(
+                        '${doc.pageCount} pp · ${doc.wordCount} words',
+                        style: EditorialTheme.monoStyle(fontSize: 11),
                       ),
                     ],
                   ),
-                );
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 10,
+            runSpacing: 6,
+            children: [
+              TextButton(
+                onPressed: () => c.sendDocToAbstract(doc),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                child:
+                    const Text('Make Abstract', style: TextStyle(fontSize: 12)),
+              ),
+              TextButton(
+                onPressed: () => c.sendDocToThesis(doc),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                child:
+                    const Text('Refine Thesis', style: TextStyle(fontSize: 12)),
+              ),
+              TextButton(
+                onPressed: () => c.removeDocument(doc.id),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  foregroundColor: EditorialColors.terracotta,
+                ),
+                child: const Text('Remove', style: TextStyle(fontSize: 12)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildTextReader(ResearchDocument? doc, {bool mobile = false}) {
@@ -523,8 +526,8 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                           hintText: 'Filter pages...',
                           isDense: true,
                           prefixIcon: Icon(Icons.search, size: 16),
-                          contentPadding: EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 8),
+                          contentPadding:
+                              EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                         ),
                       ),
                     ),
@@ -534,7 +537,8 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                       items: [
                         const DropdownMenuItem<int?>(
                           value: null,
-                          child: Text('All Pages', style: TextStyle(fontSize: 12)),
+                          child:
+                              Text('All Pages', style: TextStyle(fontSize: 12)),
                         ),
                         ...doc.pages.map(
                           (p) => DropdownMenuItem<int?>(
@@ -556,77 +560,92 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
             pages.isEmpty
                 ? const Padding(
                     padding: EdgeInsets.all(24),
-                    child: Text('No extracted text matches your filter.', textAlign: TextAlign.center),
+                    child: Text('No extracted text matches your filter.',
+                        textAlign: TextAlign.center),
                   )
                 : Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: pages.map((p) => Padding(
-                  padding: const EdgeInsets.only(bottom: 24),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Page ${p.pageNumber} of ${doc.pageCount}', style: EditorialTheme.monoStyle(fontSize: 11)),
-                    const SizedBox(height: 10),
-                    SelectableText(p.text.isEmpty ? '(No readable text detected on this page.)' : p.text, style: EditorialTheme.proseStyle(fontSize: 15)),
-                  ]),
-                )).toList(),
-              ),
-            )
-          else
-          Expanded(
-            child: pages.isEmpty
-                ? Center(
-                    child: Text(
-                      'No extracted text matches your filter.',
-                      style: TextStyle(color: EditorialColors.inkMuted),
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: pages
+                          .map((p) => Padding(
+                                padding: const EdgeInsets.only(bottom: 24),
+                                child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                          'Page ${p.pageNumber} of ${doc.pageCount}',
+                                          style: EditorialTheme.monoStyle(
+                                              fontSize: 11)),
+                                      const SizedBox(height: 10),
+                                      SelectableText(
+                                          p.text.isEmpty
+                                              ? '(No readable text detected on this page.)'
+                                              : p.text,
+                                          style: EditorialTheme.proseStyle(
+                                              fontSize: 15)),
+                                    ]),
+                              ))
+                          .toList(),
                     ),
                   )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(20),
-                    itemCount: pages.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 24),
-                    itemBuilder: (context, idx) {
-                      final p = pages[idx];
-                      return Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 680),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.only(bottom: 6),
-                                decoration: BoxDecoration(
-                                  border: Border(
-                                    bottom: BorderSide(
-                                        color: EditorialColors.hairline),
+          else
+            Expanded(
+              child: pages.isEmpty
+                  ? Center(
+                      child: Text(
+                        'No extracted text matches your filter.',
+                        style: TextStyle(color: EditorialColors.inkMuted),
+                      ),
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.all(20),
+                      itemCount: pages.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 24),
+                      itemBuilder: (context, idx) {
+                        final p = pages[idx];
+                        return Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 680),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.only(bottom: 6),
+                                  decoration: BoxDecoration(
+                                    border: Border(
+                                      bottom: BorderSide(
+                                          color: EditorialColors.hairline),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        'Page ${p.pageNumber} of ${doc.pageCount}',
+                                        style: EditorialTheme.monoStyle(
+                                            fontSize: 11),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      'Page ${p.pageNumber} of ${doc.pageCount}',
-                                      style: EditorialTheme.monoStyle(
-                                          fontSize: 11),
-                                    ),
-                                  ],
+                                const SizedBox(height: 10),
+                                SelectableText(
+                                  p.text.isEmpty
+                                      ? '(No readable text detected on this page.)'
+                                      : p.text,
+                                  style:
+                                      EditorialTheme.proseStyle(fontSize: 15),
                                 ),
-                              ),
-                              const SizedBox(height: 10),
-                              SelectableText(
-                                p.text.isEmpty
-                                    ? '(No readable text detected on this page.)'
-                                    : p.text,
-                                style: EditorialTheme.proseStyle(fontSize: 15),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
-          ),
+                        );
+                      },
+                    ),
+            ),
         ],
       ),
     );
