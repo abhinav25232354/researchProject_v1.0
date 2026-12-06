@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../state/workspace_controller.dart';
+import '../services/document_export_service.dart';
 import '../theme/editorial_theme.dart';
 
 class AdaptiveShell extends StatefulWidget {
@@ -222,6 +223,7 @@ class _ExportAndEngineSheet extends StatefulWidget {
 }
 
 class _ExportAndEngineSheetState extends State<_ExportAndEngineSheet> {
+  final _exporter = DocumentExportService();
   late final TextEditingController _apiKeyController;
   late final TextEditingController _modelController;
   late final TextEditingController _baseUrlController;
@@ -320,6 +322,18 @@ class _ExportAndEngineSheetState extends State<_ExportAndEngineSheet> {
                     side: const BorderSide(color: EditorialColors.hairline),
                   ),
                 ),
+                const SizedBox(height: 10),
+                _exportButton(c, 'Export Research Dossier as PDF', Icons.picture_as_pdf_outlined,
+                    () => _exporter.savePdf(fileName: 'research-dossier', text: c.exportDossierMarkdown())),
+                const SizedBox(height: 8),
+                _exportButton(c, 'Export Research Dossier as DOCX', Icons.article_outlined,
+                    () => _exporter.saveDocx(fileName: 'research-dossier', text: c.exportDossierMarkdown())),
+                const SizedBox(height: 8),
+                _exportButton(c, 'Export Current Thesis as PDF', Icons.picture_as_pdf_outlined,
+                    () => _exporter.savePdf(fileName: 'thesis', text: c.thesisSession.currentText)),
+                const SizedBox(height: 8),
+                _exportButton(c, 'Export Current Thesis as DOCX', Icons.article_outlined,
+                    () => _exporter.saveDocx(fileName: 'thesis', text: c.thesisSession.currentText)),
                 const SizedBox(height: 18),
                 const Divider(color: EditorialColors.hairline),
                 const SizedBox(height: 12),
@@ -458,6 +472,24 @@ class _ExportAndEngineSheetState extends State<_ExportAndEngineSheet> {
       ),
     );
   }
+
+  Widget _exportButton(WorkspaceController c, String label, IconData icon,
+      Future<void> Function() export) => OutlinedButton.icon(
+        onPressed: () async {
+          try {
+            await export();
+          } catch (error, stackTrace) {
+            c.reportFailure('Document export', error, stackTrace);
+          }
+        },
+        icon: Icon(icon, size: 18),
+        label: Text(label),
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(44),
+          foregroundColor: EditorialColors.ink,
+          side: const BorderSide(color: EditorialColors.hairline),
+        ),
+      );
 }
 
 class _DesktopNavTab extends StatelessWidget {

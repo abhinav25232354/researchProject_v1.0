@@ -21,8 +21,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Prepare local provider template
-        run: cp assets/ai_credentials.example.json assets/ai_credentials.json
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v6
@@ -39,8 +37,6 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Prepare local provider template
-        run: cp assets/ai_credentials.example.json assets/ai_credentials.json
       - run: flutter pub get
       - run: flutter build web --release
       - uses: actions/upload-artifact@v6
@@ -57,9 +53,6 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Prepare local provider template
-        shell: pwsh
-        run: Copy-Item assets/ai_credentials.example.json assets/ai_credentials.json
       - run: flutter pub get
       - run: flutter build windows --release
       - name: Package Windows app
@@ -81,8 +74,6 @@ jobs:
           cache: true
       - name: Install Linux desktop dependencies
         run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
-      - name: Prepare local provider template
-        run: cp assets/ai_credentials.example.json assets/ai_credentials.json
       - run: flutter pub get
       - run: flutter build linux --release
       - name: Package Linux app
@@ -101,8 +92,6 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Prepare local provider template
-        run: cp assets/ai_credentials.example.json assets/ai_credentials.json
       - run: flutter pub get
       - run: flutter build macos --release --no-codesign
       - name: Package macOS app

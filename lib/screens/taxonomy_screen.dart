@@ -188,6 +188,32 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
           ),
         );
 
+        if (!isDesktop) {
+          final mobileContent = _mobilePaneIndex == 0
+              ? _buildTree(c, filteredCats, activeCat, activeSub, false, mobile: true)
+              : _buildDetail(c, activeCat, activeSub, mobile: true);
+          return SingleChildScrollView(
+            padding: const EdgeInsets.only(bottom: 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                header,
+                const SizedBox(height: 12),
+                SegmentedButton<int>(
+                  segments: [
+                    ButtonSegment(value: 0, label: Text('Categories (${filteredCats.length})')),
+                    ButtonSegment(value: 1, label: Text(activeSub?.title ?? 'Details & Sources', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  ],
+                  selected: {_mobilePaneIndex},
+                  onSelectionChanged: (sel) => setState(() => _mobilePaneIndex = sel.first),
+                ),
+                const SizedBox(height: 12),
+                mobileContent,
+              ],
+            ),
+          );
+        }
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -258,9 +284,28 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
     MainCategory? activeCat,
     SubCategory? activeSub,
     bool isDesktop,
+    {bool mobile = false}
   ) {
     return Card(
-      child: ListView.separated(
+      child: mobile ? Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(children: categories.asMap().entries.map((entry) {
+          final index = entry.key;
+          final cat = entry.value;
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('${(index + 1).toString().padLeft(2, '0')}. Main Category', style: EditorialTheme.monoStyle(fontSize: 11)),
+            Text(cat.title, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            ...cat.subCategories.map((sub) => ListTile(
+              dense: true,
+              title: Text(sub.title),
+              selected: sub.id == activeSub?.id,
+              onTap: () => setState(() { _selectedCatId = cat.id; _selectedSubId = sub.id; _mobilePaneIndex = 1; }),
+            )),
+            const Divider(height: 20),
+          ]);
+        }).toList()),
+      ) : ListView.separated(
         padding: const EdgeInsets.all(12),
         itemCount: categories.length,
         separatorBuilder: (_, __) =>
@@ -359,6 +404,7 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
     WorkspaceController c,
     MainCategory? category,
     SubCategory? sub,
+    {bool mobile = false}
   ) {
     if (category == null || sub == null) {
       return const Card(
@@ -371,8 +417,7 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
 
     final isEnriching = c.enrichingSubIds.contains(sub.id);
 
-    return ListView(
-      children: [
+    final detailChildren = <Widget>[
         Card(
           child: Padding(
             padding: const EdgeInsets.all(20),
@@ -509,8 +554,8 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
           emptyText:
               'Tap Resolve Resources & Citations above to organize primary citations and PDF-extracted links.',
         ),
-      ],
-    );
+      ];
+    return mobile ? Column(children: detailChildren) : ListView(children: detailChildren);
   }
 
   Widget _buildLinkCard({

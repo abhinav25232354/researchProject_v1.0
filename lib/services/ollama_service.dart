@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import '../models/research_models.dart';
 import '../utils/coordinates.dart';
@@ -36,20 +35,14 @@ class OllamaService {
     if (_providerConfig != null) {
       return Map<String, dynamic>.from(_providerConfig!);
     }
-    try {
-      _providerConfig = jsonDecode(
-        await rootBundle.loadString('assets/ai_credentials.json'),
-      ) as Map<String, dynamic>;
-      return Map<String, dynamic>.from(_providerConfig!);
-    } catch (_) {
-      throw const FriendlyException(
-        title: 'AI Settings Could Not Be Read',
-        message: 'The AI credentials file is missing or is not valid JSON.',
-        hint:
-            'Restore assets/ai_credentials.json using assets/ai_credentials.example.json as a template.',
-        isModelIssue: true,
-      );
-    }
+    _providerConfig = {
+      'provider': 'gemini',
+      'apiKey': '',
+      'model': 'gemini-3.8-flash',
+      'baseUrl': 'https://generativelanguage.googleapis.com/v1beta',
+      'timeoutSeconds': 180,
+    };
+    return Map<String, dynamic>.from(_providerConfig!);
   }
 
   void configureProvider(Map<String, dynamic> config) {
@@ -209,10 +202,7 @@ class OllamaService {
     final base =
         (cfg['baseUrl'] as String? ?? '').trim().replaceAll(RegExp(r'/+$'), '');
     final seconds = (cfg['timeoutSeconds'] as num?)?.toInt() ?? 180;
-    if (apiKey.isEmpty ||
-        apiKey == 'PASTE_YOUR_API_KEY_HERE' ||
-        model.isEmpty ||
-        base.isEmpty) {
+    if (apiKey.isEmpty || model.isEmpty || base.isEmpty) {
       throw const FriendlyException(
         title: 'Add an AI API Key to Get Started',
         message: 'No usable API key is configured for the selected provider.',
@@ -268,7 +258,7 @@ class OllamaService {
           title: 'AI Provider Not Recognized',
           message: 'The provider "$provider" is not supported.',
           hint:
-              'Choose gemini or openai_compatible in assets/ai_credentials.json.',
+          'Choose Gemini or an OpenAI-compatible provider in Export & AI Provider settings.',
           isModelIssue: true,
         );
       }
@@ -691,7 +681,7 @@ $clippedText''',
         title: 'Abstract Generation Needs Another Try',
         message: 'The AI provider did not return an abstract body.',
         hint:
-            'Tap Make Abstract again, or check the selected model in assets/ai_credentials.json.',
+            'Tap Make Abstract again, or check the selected model in Export & AI Provider settings.',
         isModelIssue: true,
       );
     }

@@ -129,6 +129,33 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
         final isNarrow = constraints.maxWidth < 600;
         final compactHeight = constraints.maxHeight < 560;
 
+        if (!isDesktop) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.only(bottom: 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildHeader(context, c, wordCount, isNarrow),
+                const SizedBox(height: 12),
+                if (issues.isNotEmpty) SegmentedButton<int>(
+                  segments: [
+                    const ButtonSegment(value: 0, label: Text('Manuscript')),
+                    ButtonSegment(value: 1, label: Text('Queue ($pendingCount)')),
+                  ],
+                  selected: {_mobilePaneIndex},
+                  onSelectionChanged: (s) => setState(() => _mobilePaneIndex = s.first),
+                ),
+                const SizedBox(height: 12),
+                if (issues.isEmpty || _mobilePaneIndex == 0)
+                  _buildManuscriptCard(context, c, session, activeIssue, mobile: true)
+                else
+                  _buildQueuePanel(context, c, session, filteredIssues, activeIssue,
+                      pendingCount, approvedCount, skippedCount, tenseCount, mobile: true),
+              ],
+            ),
+          );
+        }
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -324,6 +351,7 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
     WorkspaceController c,
     ThesisReviewSession session,
     ThesisIssue? activeIssue,
+    {bool mobile = false}
   ) {
     final lines = session.currentText.split('\n');
     return Card(
@@ -386,6 +414,14 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
               ],
             ),
           ),
+          if (mobile)
+            _editorMode == 'edit'
+                ? Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: TextField(controller: _textController, onChanged: (value) { c.updateThesisText(value); setState(() {}); }, minLines: 8, maxLines: null, style: EditorialTheme.proseStyle(fontSize: 15), decoration: const InputDecoration(hintText: 'Write or paste your thesis draft here...')),
+                  )
+                : _buildLineNumberedView(session, activeIssue, mobile: true)
+          else
           Expanded(
             child: _editorMode == 'edit'
                 ? Padding(
@@ -416,6 +452,7 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
   Widget _buildLineNumberedView(
     ThesisReviewSession session,
     ThesisIssue? activeIssue,
+    {bool mobile = false}
   ) {
     final text = session.currentText;
     final rawLines = text.split('\n');
@@ -431,6 +468,8 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
     }
 
     return ListView.separated(
+      shrinkWrap: mobile,
+      physics: mobile ? const NeverScrollableScrollPhysics() : null,
       padding: const EdgeInsets.symmetric(vertical: 8),
       itemCount: rawLines.length,
       separatorBuilder: (_, __) =>
@@ -530,6 +569,7 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
     int approvedCount,
     int skippedCount,
     int tenseCount,
+    {bool mobile = false}
   ) {
     if (session.issues.isEmpty) {
       return Card(
@@ -552,8 +592,7 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
         ? -1
         : filteredIssues.indexWhere((i) => i.id == activeIssue.id);
 
-    return ListView(
-      children: [
+    final queueChildren = <Widget>[
         Card(
           child: Padding(
             padding: const EdgeInsets.all(14),
@@ -885,7 +924,7 @@ class _ThesisRefinerScreenState extends State<ThesisRefinerScreen> {
             ],
           ),
         ),
-      ],
-    );
+      ];
+    return mobile ? Column(children: queueChildren) : ListView(children: queueChildren);
   }
 }

@@ -40,22 +40,42 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       builder: (context, constraints) {
         final isDesktop = constraints.maxWidth >= 960;
         final isNarrow = constraints.maxWidth < 600;
-        final compactHeight = constraints.maxHeight < 560;
+        final pageHeader = _buildTopCards(context, c, docs.length, totalPages,
+            totalWords, isDesktop, isNarrow);
+
+        if (!isDesktop) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.only(bottom: 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                pageHeader,
+                const SizedBox(height: 12),
+                if (docs.isEmpty)
+                  _buildEmptyState(context)
+                else ...[
+                  SegmentedButton<int>(
+                    segments: [
+                      ButtonSegment(value: 0, label: Text('Files (${docs.length})')),
+                      const ButtonSegment(value: 1, label: Text('Extracted Text')),
+                    ],
+                    selected: {_mobilePaneIndex},
+                    onSelectionChanged: (sel) => setState(() => _mobilePaneIndex = sel.first),
+                  ),
+                  const SizedBox(height: 12),
+                  _mobilePaneIndex == 0
+                      ? _buildDocumentList(c, docs, false, mobile: true)
+                      : _buildTextReader(_activeDoc, mobile: true),
+                ],
+              ],
+            ),
+          );
+        }
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (compactHeight)
-              SizedBox(
-                height: constraints.maxHeight * 0.42,
-                child: SingleChildScrollView(
-                  child: _buildTopCards(context, c, docs.length, totalPages,
-                      totalWords, isDesktop, isNarrow),
-                ),
-              )
-            else
-              _buildTopCards(context, c, docs.length, totalPages, totalWords,
-                  isDesktop, isNarrow),
+            pageHeader,
             const SizedBox(height: 16),
             if (docs.isEmpty)
               Expanded(child: _buildEmptyState(context))
@@ -301,6 +321,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     WorkspaceController c,
     List<ResearchDocument> docs,
     bool isDesktop,
+    {bool mobile = false}
   ) {
     return Card(
       child: Column(
@@ -328,12 +349,23 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
               ],
             ),
           ),
+          if (mobile)
+            ...List.generate(docs.length, (index) => _documentRow(c, docs, isDesktop, index))
+          else
           Expanded(
             child: ListView.separated(
               itemCount: docs.length,
               separatorBuilder: (_, __) =>
                   const Divider(height: 1, color: EditorialColors.hairline),
-              itemBuilder: (context, index) {
+              itemBuilder: (context, index) => _documentRow(c, docs, isDesktop, index),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _documentRow(WorkspaceController c, List<ResearchDocument> docs, bool isDesktop, int index) {
                 final doc = docs[index];
                 final isSelected = _activeDoc?.id == doc.id;
                 return Container(
@@ -429,15 +461,9 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                     ],
                   ),
                 );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
-  Widget _buildTextReader(ResearchDocument? doc) {
+  Widget _buildTextReader(ResearchDocument? doc, {bool mobile = false}) {
     if (doc == null) return const SizedBox.shrink();
 
     final pages = doc.pages.where((p) {
@@ -526,6 +552,27 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
               ],
             ),
           ),
+          if (mobile)
+            pages.isEmpty
+                ? const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text('No extracted text matches your filter.', textAlign: TextAlign.center),
+                  )
+                : Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: pages.map((p) => Padding(
+                  padding: const EdgeInsets.only(bottom: 24),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Page ${p.pageNumber} of ${doc.pageCount}', style: EditorialTheme.monoStyle(fontSize: 11)),
+                    const SizedBox(height: 10),
+                    SelectableText(p.text.isEmpty ? '(No readable text detected on this page.)' : p.text, style: EditorialTheme.proseStyle(fontSize: 15)),
+                  ]),
+                )).toList(),
+              ),
+            )
+          else
           Expanded(
             child: pages.isEmpty
                 ? const Center(
