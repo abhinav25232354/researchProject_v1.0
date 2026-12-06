@@ -26,6 +26,7 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } catch (error, stackTrace) {
       debugPrint('Folio & Thesis: could not open external link: $error\n$stackTrace');
+      widget.controller.reportFailure('Opening the source link', error, stackTrace);
     }
   }
 
@@ -53,8 +54,8 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
                 const SizedBox(height: 8),
                 Text(
                   c.documents.isNotEmpty
-                      ? 'Your PDFs are ready. Categorize them locally with Ollama into Main & Sub-Categories with resource and citation links.'
-                      : 'Upload PDFs in the Documents tab first, then generate your offline taxonomy.',
+                      ? 'Your PDFs are ready. Use the configured AI provider to organize them into Main & Sub-Categories with resource and citation links.'
+                      : 'Upload PDFs in the Documents tab first, then generate your research taxonomy.',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 13,
@@ -493,7 +494,7 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
           iconColor: EditorialColors.lapis,
           items: sub.resources,
           emptyText:
-              'Tap Resolve Resources & Citations above to organize reference guides and surveys via local Ollama.',
+              'Tap Resolve Resources & Citations above to find relevant reference guides and surveys with your configured AI provider.',
         ),
         const SizedBox(height: 16),
         _buildLinkCard(

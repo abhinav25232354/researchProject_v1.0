@@ -26,3 +26,6 @@ migrate_working_dir/
 .pub/
 /build/
 coverage/
+
+# Local AI provider credentials
+/assets/ai_credentials.json

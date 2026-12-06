@@ -200,7 +200,7 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
   }
 }
 
-class _ExportAndEngineSheet extends StatefulWidget {
+class _ExportAndEngineSheet extends StatelessWidget {
   final WorkspaceController controller;
   final BuildContext parentContext;
 
@@ -210,56 +210,8 @@ class _ExportAndEngineSheet extends StatefulWidget {
   });
 
   @override
-  State<_ExportAndEngineSheet> createState() => _ExportAndEngineSheetState();
-}
-
-class _ExportAndEngineSheetState extends State<_ExportAndEngineSheet> {
-  late final TextEditingController _urlController;
-  late final TextEditingController _modelController;
-  OllamaStatus? _checkedStatus;
-  bool _isChecking = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _urlController =
-        TextEditingController(text: widget.controller.ollamaService.baseUrl);
-    _modelController = TextEditingController(
-      text: widget.controller.ollamaService.preferredModel ?? '',
-    );
-  }
-
-  @override
-  void dispose() {
-    _urlController.dispose();
-    _modelController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _runStatusCheck() async {
-    setState(() => _isChecking = true);
-    try {
-      final status =
-          await widget.controller.checkOllamaStatus(_urlController.text);
-      if (!mounted) return;
-      setState(() {
-        _checkedStatus = status;
-        if (status.connected &&
-            _modelController.text.trim().isEmpty &&
-            status.activeModel.isNotEmpty) {
-          _modelController.text = status.activeModel;
-        }
-      });
-    } catch (error, stackTrace) {
-      debugPrint('Folio & Thesis: Ollama status check failed: $error\n$stackTrace');
-    } finally {
-      if (mounted) setState(() => _isChecking = false);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final c = widget.controller;
+    final c = controller;
     return SafeArea(
       top: false,
       child: Center(
@@ -277,7 +229,7 @@ class _ExportAndEngineSheetState extends State<_ExportAndEngineSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
           Text(
-            'Export & Local Ollama Engine',
+            'Export & AI Provider',
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 16),
@@ -287,7 +239,7 @@ class _ExportAndEngineSheetState extends State<_ExportAndEngineSheet> {
               await Clipboard.setData(ClipboardData(text: md));
               if (context.mounted) {
                 Navigator.pop(context);
-                ScaffoldMessenger.of(widget.parentContext).showSnackBar(
+                ScaffoldMessenger.of(parentContext).showSnackBar(
                   const SnackBar(
                     content: Text('Full Markdown dossier copied to clipboard.'),
                   ),
@@ -309,7 +261,7 @@ class _ExportAndEngineSheetState extends State<_ExportAndEngineSheet> {
               await Clipboard.setData(ClipboardData(text: thesis));
               if (context.mounted) {
                 Navigator.pop(context);
-                ScaffoldMessenger.of(widget.parentContext).showSnackBar(
+                ScaffoldMessenger.of(parentContext).showSnackBar(
                   const SnackBar(
                     content: Text('Current thesis text copied to clipboard.'),
                   ),
@@ -327,164 +279,17 @@ class _ExportAndEngineSheetState extends State<_ExportAndEngineSheet> {
           const SizedBox(height: 18),
           const Divider(color: EditorialColors.hairline),
           const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Local Ollama Host URL',
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: EditorialColors.inkMuted,
-                    ),
-              ),
-              TextButton.icon(
-                onPressed: _isChecking ? null : _runStatusCheck,
-                icon: _isChecking
-                    ? const SizedBox(
-                        width: 13,
-                        height: 13,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.refresh, size: 15),
-                label:
-                    const Text('Check Models', style: TextStyle(fontSize: 12)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              ActionChip(
-                label: const Text('Desktop / iOS (127.0.0.1)',
-                    style: TextStyle(fontSize: 11)),
-                onPressed: () {
-                  _urlController.text = 'http://127.0.0.1:11434';
-                  _runStatusCheck();
-                },
-              ),
-              ActionChip(
-                label: const Text('Android Emulator (10.0.2.2)',
-                    style: TextStyle(fontSize: 11)),
-                onPressed: () {
-                  _urlController.text = 'http://10.0.2.2:11434';
-                  _runStatusCheck();
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _urlController,
-            style: EditorialTheme.monoStyle(
-              fontSize: 12,
-              color: EditorialColors.ink,
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: EditorialColors.paper,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: EditorialColors.hairline),
             ),
-            decoration: const InputDecoration(
-              hintText: 'http://127.0.0.1:11434',
-              isDense: true,
+            child: const Text(
+              'AI writing and refinement use assets/ai_credentials.json. Edit that file and rebuild the app to change provider, API key, model, or endpoint. AI features need an internet connection.',
+              style: TextStyle(fontSize: 13, height: 1.5),
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Local Model Name (e.g. llama3.2, qwen2.5, mistral)',
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: EditorialColors.inkMuted,
-                ),
-          ),
-          const SizedBox(height: 6),
-          if (_checkedStatus != null && _checkedStatus!.models.isNotEmpty) ...[
-            DropdownButtonFormField<String>(
-              // ignore: deprecated_member_use
-              value: _checkedStatus!.models
-                      .contains(_modelController.text.trim())
-                  ? _modelController.text.trim()
-                  : _checkedStatus!.models.first,
-              decoration: const InputDecoration(isDense: true),
-              items: _checkedStatus!.models
-                  .map((m) => DropdownMenuItem(
-                        value: m,
-                        child: Text(
-                          m,
-                          style: EditorialTheme.monoStyle(
-                            fontSize: 12,
-                            color: EditorialColors.ink,
-                          ),
-                        ),
-                      ))
-                  .toList(),
-              onChanged: (val) {
-                if (val != null) {
-                  setState(() => _modelController.text = val);
-                }
-              },
-            ),
-          ] else
-            TextField(
-              controller: _modelController,
-              style: EditorialTheme.monoStyle(
-                fontSize: 12,
-                color: EditorialColors.ink,
-              ),
-              decoration: const InputDecoration(
-                hintText: 'Auto-detect installed model (or llama3.2)',
-                isDense: true,
-              ),
-            ),
-          if (_checkedStatus != null) ...[
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: EditorialColors.paper,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: EditorialColors.hairline),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    _checkedStatus!.connected
-                        ? Icons.check_circle_outline
-                        : Icons.info_outline,
-                    size: 16,
-                    color: _checkedStatus!.connected
-                        ? EditorialColors.forest
-                        : EditorialColors.lapis,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      _checkedStatus!.connected
-                          ? (_checkedStatus!.models.isNotEmpty
-                              ? 'Connected · ${_checkedStatus!.models.length} model(s) ready offline'
-                              : _checkedStatus!.hint ?? 'Connected')
-                          : (_checkedStatus!.hint ??
-                              'Start Ollama locally ("ollama serve").'),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: EditorialColors.ink,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 14),
-          FilledButton(
-            onPressed: () async {
-              await c.updateOllamaConfig(
-                url: _urlController.text,
-                model: _modelController.text,
-              );
-              if (context.mounted) Navigator.pop(context);
-            },
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(44),
-              backgroundColor: EditorialColors.lapis,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Save Offline Settings'),
           ),
           const SizedBox(height: 12),
           TextButton.icon(

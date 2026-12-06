@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import '../models/research_models.dart';
 import '../utils/coordinates.dart';
 
 class OllamaService {
+  Map<String, dynamic>? _providerConfig;
   static const String defaultBaseUrl = String.fromEnvironment(
     'OLLAMA_URL',
     defaultValue: 'http://127.0.0.1:11434',
@@ -175,100 +177,151 @@ class OllamaService {
     required String systemPrompt,
     required String userPrompt,
   }) async {
-    final status = await checkStatus();
-    if (!status.connected) {
-      throw FriendlyException(
-        title: 'Local Ollama Service Not Reachable',
-        message: 'Could not reach local Ollama at $baseUrl.',
-        hint: status.hint ??
-            'Make sure Ollama is running locally ("ollama serve") and verify the host URL in Local Engine Settings.',
-        isModelIssue: true,
-      );
-    }
-    if (status.models.isEmpty) {
-      throw FriendlyException(
-        title: 'No Local Ollama Models Found',
-        message: 'Ollama is connected, but no models are installed locally.',
-        hint: 'Run "ollama pull llama3.2" or "ollama pull qwen2.5" locally.',
+    try {
+      _providerConfig ??= jsonDecode(
+        await rootBundle.loadString('assets/ai_credentials.json'),
+      ) as Map<String, dynamic>;
+    } catch (_) {
+      throw const FriendlyException(
+        title: 'AI Settings Could Not Be Read',
+        message: 'The AI credentials file is missing or is not valid JSON.',
+        hint: 'Restore assets/ai_credentials.json with provider, apiKey, model, and baseUrl fields.',
         isModelIssue: true,
       );
     }
 
-    final modelToUse = status.activeModel;
+    final cfg = _providerConfig!;
+    final provider = (cfg['provider'] as String? ?? 'gemini').toLowerCase();
+    final apiKey = (cfg['apiKey'] as String? ?? '').trim();
+    final model = (cfg['model'] as String? ?? '').trim();
+    final base = (cfg['baseUrl'] as String? ?? '').trim().replaceAll(RegExp(r'/+$'), '');
+    final seconds = (cfg['timeoutSeconds'] as num?)?.toInt() ?? 180;
+    if (apiKey.isEmpty || model.isEmpty || base.isEmpty) {
+      throw const FriendlyException(
+        title: 'AI Settings Need a Quick Look',
+        message: 'The provider, API key, model, or base URL is blank.',
+        hint: 'Fill in those fields in assets/ai_credentials.json and restart the app.',
+        isModelIssue: true,
+      );
+    }
 
-    Future<String> sendRequest(bool useJsonFormat) async {
-      final body = <String, dynamic>{
-        'model': modelToUse,
-        'stream': false,
-        if (useJsonFormat) 'format': 'json',
-        'options': {
+    try {
+      late final Uri endpoint;
+      late final Map<String, String> headers;
+      late final Map<String, dynamic> body;
+      final prompt = '$systemPrompt\n\n$userPrompt';
+      if (provider == 'gemini') {
+        endpoint = Uri.parse('$base/models/${Uri.encodeComponent(model)}:generateContent');
+        headers = {'Content-Type': 'application/json', 'x-goog-api-key': apiKey};
+        body = {
+          'contents': [{'role': 'user', 'parts': [{'text': prompt}]}],
+          'generationConfig': {'temperature': 0.2, 'responseMimeType': 'application/json'},
+        };
+      } else if (provider == 'openai_compatible') {
+        endpoint = Uri.parse('$base/chat/completions');
+        headers = {'Content-Type': 'application/json', 'Authorization': 'Bearer $apiKey'};
+        body = {
+          'model': model,
           'temperature': 0.2,
-          'num_ctx': 16384,
-        },
-        'messages': [
-          {'role': 'system', 'content': systemPrompt},
-          {'role': 'user', 'content': userPrompt},
-        ],
-      };
-
-      final res = await _http
-          .post(
-            Uri.parse('$baseUrl/api/chat'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode(body),
-          )
-          .timeout(const Duration(seconds: 180));
-
-      if (res.statusCode < 200 || res.statusCode >= 300) {
+          'response_format': {'type': 'json_object'},
+          'messages': [
+            {'role': 'system', 'content': systemPrompt},
+            {'role': 'user', 'content': userPrompt},
+          ],
+        };
+      } else {
         throw FriendlyException(
-          title: 'Local Model Returned a Notice',
-          message: 'Model "$modelToUse" could not process this request.',
-          hint:
-              'Try selecting another local Ollama model or reducing the input length.',
+          title: 'AI Provider Not Recognized',
+          message: 'The provider "$provider" is not supported.',
+          hint: 'Choose gemini or openai_compatible in assets/ai_credentials.json.',
           isModelIssue: true,
         );
       }
 
+      final res = await _http.post(endpoint, headers: headers, body: jsonEncode(body))
+          .timeout(Duration(seconds: seconds));
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        final detail = _apiErrorMessage(res.body);
+        final hint = switch (res.statusCode) {
+          400 => 'Check that the selected model supports content generation and that your input is not too long.',
+          401 || 403 => 'The API key may be invalid, restricted, or not enabled for this API. Check it in AI Settings.',
+          404 => 'The model name or provider endpoint could not be found. Check model and baseUrl.',
+          429 => 'The provider is busy or the account has reached a usage limit. Wait a moment or review your API plan.',
+          >= 500 => 'The AI provider is having trouble. Please try again shortly.',
+          _ => 'Check the provider settings and try again.',
+        };
+        throw FriendlyException(
+          title: 'The AI Provider Could Not Finish',
+          message: detail.isEmpty ? 'The provider returned status ${res.statusCode}.' : detail,
+          hint: hint,
+          isModelIssue: true,
+        );
+      }
       final payload = jsonDecode(res.body) as Map<String, dynamic>;
-      final message = payload['message'] as Map<String, dynamic>?;
-      return (message?['content'] ?? payload['response'] ?? '').toString();
-    }
-
-    String rawContent;
-    try {
-      rawContent = await sendRequest(true);
-    } on TimeoutException {
-      throw const FriendlyException(
-        title: 'Local Model Timed Out',
-        message: 'The local Ollama model took too long on this document.',
-        hint:
-            'Try switching to a lighter model like llama3.2 or processing a shorter excerpt.',
-        isModelIssue: true,
-      );
+      String rawContent;
+      if (provider == 'gemini') {
+        final candidates = payload['candidates'] as List<dynamic>? ?? const [];
+        final content = candidates.isEmpty ? null : candidates.first['content'];
+        final parts = content is Map ? content['parts'] as List<dynamic>? : null;
+        rawContent = (parts?.whereType<Map>().map((p) => p['text'] ?? '').join() ?? '').toString();
+        if (rawContent.isEmpty) {
+          final blockReason = (payload['promptFeedback'] as Map?)?['blockReason'];
+          throw FriendlyException(
+            title: 'The Draft Could Not Be Generated',
+            message: blockReason == null ? 'The provider returned an empty answer.' : 'The request was blocked by the provider safety filters ($blockReason).',
+            hint: 'Review the source text and try again with a shorter or rephrased request.',
+            isModelIssue: true,
+          );
+        }
+      } else {
+        final choices = payload['choices'] as List<dynamic>? ?? const [];
+        final message = choices.isEmpty ? null : choices.first['message'];
+        rawContent = (message is Map ? message['content'] : '').toString();
+      }
+      final result = _parseJsonLoose(rawContent);
+      if (result.isEmpty) {
+        throw const FriendlyException(
+          title: 'The Response Was Not in the Expected Format',
+          message: 'The AI replied, but its answer could not be read as structured content.',
+          hint: 'Please try once more. If it continues, choose a model with JSON output support.',
+          isModelIssue: true,
+        );
+      }
+      return result;
     } on FriendlyException {
       rethrow;
-    } catch (_) {
-      try {
-        rawContent = await sendRequest(false);
-      } on TimeoutException {
-        throw const FriendlyException(
-          title: 'Local Model Timed Out',
-          message: 'The local Ollama model took too long on this document.',
-          hint: 'Try switching to a lighter model like llama3.2.',
-          isModelIssue: true,
-        );
-      } catch (error, stackTrace) {
-        debugPrint('Folio & Thesis: Ollama request failed: $error\n$stackTrace');
-        throw FriendlyException(
-          title: 'Could Not Complete Request',
-          message: 'Lost connection to Ollama at $baseUrl.',
-          hint: 'Confirm Ollama is still running and try again.',
-          isModelIssue: true,
-        );
-      }
+    } on TimeoutException {
+      throw FriendlyException(
+        title: 'The AI Is Taking Longer Than Expected',
+        message: 'The request did not finish within $seconds seconds.',
+        hint: 'Try a shorter manuscript or retry when the provider is less busy.',
+        isModelIssue: true,
+      );
+    } on http.ClientException catch (error) {
+      throw FriendlyException(
+        title: 'Could Not Reach the AI Provider',
+        message: 'A network connection issue interrupted the request (${error.message}).',
+        hint: 'Check your internet connection and provider baseUrl, then try again.',
+        isModelIssue: true,
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Folio & Thesis: AI request failed: $error\n$stackTrace');
+      throw const FriendlyException(
+        title: 'Something Interrupted the AI Request',
+        message: 'The provider response could not be processed.',
+        hint: 'Check your connection and AI settings, then try again.',
+        isModelIssue: true,
+      );
     }
+  }
 
-    return _parseJsonLoose(rawContent);
+  String _apiErrorMessage(String body) {
+    try {
+      final data = jsonDecode(body) as Map<String, dynamic>;
+      final error = data['error'];
+      if (error is Map) return (error['message'] ?? '').toString();
+      return (error ?? '').toString();
+    } catch (_) { return ''; }
   }
 
   String _normalizeUrlValue(String? candidate, String fallbackTitle) {
@@ -398,10 +451,10 @@ $corpusBlocks''',
 
     if (categories.isEmpty) {
       throw const FriendlyException(
-        title: 'Categorization Needs Retry',
-        message: 'The local model did not return structured categories.',
-        hint:
-            'Try tapping Generate Categories again or switching to a stronger local Ollama model such as qwen2.5 or llama3.1.',
+          title: 'Categorization Needs Another Try',
+          message: 'The AI provider did not return structured categories.',
+          hint:
+              'Try generating categories again, or check your configured model and input length.',
         isModelIssue: true,
       );
     }
@@ -434,7 +487,7 @@ $corpusBlocks''',
 
     final parsed = await _chatJson(
       systemPrompt:
-          'You are an offline scholarly bibliographer. Return ONLY valid JSON with no extra text. Never invent fake URLs—use URLs/DOIs found in the PDF links list or construct standard reference lookup URLs (e.g. https://scholar.google.com/scholar?q=..., https://doi.org/...).',
+          'You are a scholarly bibliographer. Return ONLY valid JSON with no extra text. Never invent fake URLs—use URLs/DOIs found in the PDF links list or construct standard reference lookup URLs (e.g. https://scholar.google.com/scholar?q=..., https://doi.org/...).',
       userPrompt: '''
 For the academic sub-category "${subCategory.title}" under "${category.title}":
 Context: ${subCategory.summary}
@@ -577,10 +630,10 @@ $clippedText''',
     final abstractText = ((parsed['abstractText'] as String?) ?? '').trim();
     if (abstractText.isEmpty) {
       throw const FriendlyException(
-        title: 'Abstract Generation Needs Retry',
-        message: 'The local model did not return an abstract body.',
+        title: 'Abstract Generation Needs Another Try',
+        message: 'The AI provider did not return an abstract body.',
         hint:
-            'Tap Make Abstract again or try another installed Ollama model.',
+            'Tap Make Abstract again, or check the selected model in assets/ai_credentials.json.',
         isModelIssue: true,
       );
     }

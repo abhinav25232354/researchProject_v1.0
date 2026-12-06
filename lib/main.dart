@@ -14,12 +14,7 @@ import 'widgets/adaptive_shell.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  FlutterError.onError = (details) => FlutterError.presentError(details);
   ErrorWidget.builder = (_) => const SizedBox.shrink();
-  PlatformDispatcher.instance.onError = (error, stackTrace) {
-    debugPrint('Folio & Thesis: uncaught platform error: $error\n$stackTrace');
-    return true;
-  };
   runApp(const FolioThesisApp());
 }
 
@@ -32,6 +27,8 @@ class FolioThesisApp extends StatefulWidget {
 
 class _FolioThesisAppState extends State<FolioThesisApp> {
   late final WorkspaceController _controller;
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  bool _showingError = false;
 
   @override
   void initState() {
@@ -41,13 +38,87 @@ class _FolioThesisAppState extends State<FolioThesisApp> {
       ollamaService: OllamaService(),
       storage: WorkspaceStorage(),
     );
+    _controller.addListener(_presentPendingError);
+    FlutterError.onError = (details) {
+      FlutterError.presentError(details);
+      _controller.reportFailure('Application error', details.exception,
+          details.stack ?? StackTrace.current);
+    };
+    PlatformDispatcher.instance.onError = (error, stackTrace) {
+      _controller.reportFailure('Application error', error, stackTrace);
+      return true;
+    };
     unawaited(_controller.init().catchError((Object error, StackTrace stack) {
       debugPrint('Folio & Thesis: startup failed: $error\n$stack');
+      _controller.reportFailure('Workspace setup', error, stack);
     }));
+  }
+
+  void _presentPendingError() {
+    final error = _controller.pendingError;
+    if (error == null || _showingError) return;
+    _controller.clearPendingError();
+    _showingError = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final context = _navigatorKey.currentContext;
+      if (context != null && mounted) {
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            icon: Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: EditorialColors.terracotta.withValues(alpha: 0.10),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.info_outline_rounded,
+                  color: EditorialColors.terracotta),
+            ),
+            title: Text(error.title, textAlign: TextAlign.center),
+            content: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(error.message, textAlign: TextAlign.center),
+                  if (error.hint?.isNotEmpty == true) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(13),
+                      decoration: BoxDecoration(
+                        color: EditorialColors.limestone,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: EditorialColors.hairline),
+                      ),
+                      child: Text(error.hint!,
+                          style: const TextStyle(height: 1.45)),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actionsAlignment: MainAxisAlignment.center,
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Understood'),
+              ),
+            ],
+          ),
+        );
+      }
+      _showingError = false;
+      if (_controller.pendingError != null && mounted) {
+        _presentPendingError();
+      }
+    });
   }
 
   @override
   void dispose() {
+    _controller.removeListener(_presentPendingError);
     _controller.dispose();
     super.dispose();
   }
@@ -55,6 +126,7 @@ class _FolioThesisAppState extends State<FolioThesisApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       title: 'Folio & Thesis',
       debugShowCheckedModeBanner: false,
       theme: EditorialTheme.buildLightTheme(),

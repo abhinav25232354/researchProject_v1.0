@@ -1,36 +1,24 @@
-# Folio & Thesis — 100% Offline Flutter Cross-Platform App
+﻿# Folio & Thesis
 
-Standalone, offline-first Flutter workspace for **Folio & Thesis**, powered by on-device PDF extraction (`syncfusion_flutter_pdf`) and local **Ollama** inference — zero cloud APIs or external font downloads required.
+A cross-platform Flutter research workspace for PDF extraction, thematic organization, academic abstract drafting, and thesis refinement.
 
-Adapts responsively across every screen size:
-- **Phones (`< 600dp`)**: Compact top bar, bottom navigation bar, and single-pane tab switchers.
-- **Tablets (`600dp – 1023dp`)**: Adaptive vertical `NavigationRail` and balanced workspace columns.
-- **Desktop & Web (`>= 1024dp`)**: Editorial 3-zone top bar and full split-pane reading and copyediting views.
+## AI provider setup
 
-## Offline Capabilities
+Abstract drafting, thesis refinement, categorization, and bibliography assistance use the provider in `assets/ai_credentials.json`. Copy `assets/ai_credentials.example.json` to that name and fill in your API key. The local credentials file is ignored by Git so it is not accidentally committed. Rebuild the app after editing the file.
 
-1. **On-Device Multi-PDF Extraction**: Pick one or more PDF files (`file_picker`), extract page-indexed text plus embedded URLs/DOIs purely offline in Dart, and browse page-by-page.
-2. **Categorization & Citation Organization**: Categorize your corpus into Main Categories and Sub-Categories using your local Ollama model, with resources and citations organized from extracted references.
-3. **Make Abstract**: Generate Structured (IMRaD) or Single-Paragraph abstracts offline from uploaded PDFs or pasted manuscripts.
-4. **Refine Thesis**: Audit grammar, verb tense shifts, agreement, punctuation, and clarity with deterministic exact coordinates (`Page`, `Paragraph`, `Line`, `Column`, `Character Offset`) and per-issue **Approve Fix** or **Skip** controls.
-5. **Calm Notice Modals & Local Persistence**: Auto-saves workspace state via `SharedPreferences` and presents friendly editorial popups instead of intrusive red error banners.
+Supported provider values:
 
-## Cross-Platform Setup
+- `gemini`: Gemini Developer API, using `x-goog-api-key` and `generateContent`.
+- `openai_compatible`: any provider exposing the OpenAI chat completions format. Set its `baseUrl`, `apiKey`, and `model` accordingly.
 
-1. Generate platform runners (Android, iOS, Web, macOS, Windows, Linux):
-   ```bash
-   flutter create . --project-name folio_thesis
-   ```
-2. Install Dart packages:
-   ```bash
-   flutter pub get
-   ```
-3. Start Ollama locally with a model installed:
-   ```bash
-   ollama pull llama3.2
-   ollama serve
-   ```
-4. Platform host notes:
-   - **Desktop / iOS / macOS / Linux / Windows**: Default host `http://127.0.0.1:11434` works out of the box.
-   - **Android Emulator**: Inside **Export -> Local Ollama Host URL**, tap the `Android Emulator (10.0.2.2)` preset chip (`http://10.0.2.2:11434`). For release Android builds targeting local HTTP Ollama on LAN/loopback, ensure `android:usesCleartextTraffic="true"` is enabled in `android/app/src/main/AndroidManifest.xml`.
-   - **Flutter Web**: Start Ollama with `OLLAMA_ORIGINS=* ollama serve` so local browser requests are allowed.
+Gemini chat subscriptions and Gemini Developer API access are separate products. The API key must be enabled for the Gemini Developer API, and API usage may have separate limits or billing. A Flutter app packages its JSON asset into the client, where a determined user can extract the key; use this setup for a private/local build. For public distribution, proxy AI calls through a server and keep the key there.
+
+## Run
+
+```sh
+flutter pub get
+flutter run
+```
+
+The app also uses local PDF extraction and saves workspace content on-device. AI features require an internet connection.
+

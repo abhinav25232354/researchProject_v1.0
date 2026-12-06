@@ -27,6 +27,7 @@ class WorkspaceController extends ChangeNotifier {
   final Set<String> enrichingSubIds = {};
   bool isGeneratingAbstract = false;
   bool isAuditingThesis = false;
+  FriendlyException? pendingError;
   Timer? _persistDebounce;
 
   WorkspaceController({
@@ -105,7 +106,23 @@ class WorkspaceController extends ChangeNotifier {
 
   void _logFailure(String action, Object error, StackTrace stackTrace) {
     debugPrint('Folio & Thesis: $action failed: $error\n$stackTrace');
+    pendingError = error is FriendlyException
+        ? error
+        : FriendlyException(
+            title: '$action needs another try',
+            message: 'We could not complete this step because something went wrong.',
+            hint: 'Your work is still here. Please check your connection or available storage, then try again.',
+          );
+    if (hasListeners) notifyListeners();
   }
+
+  void clearPendingError() {
+    pendingError = null;
+    if (hasListeners) notifyListeners();
+  }
+
+  void reportFailure(String action, Object error, StackTrace stackTrace) =>
+      _logFailure(action, error, stackTrace);
 
   Future<OllamaStatus> checkOllamaStatus([String? overrideUrl]) {
     return ollamaService.checkStatus(overrideUrl);
@@ -132,7 +149,7 @@ class WorkspaceController extends ChangeNotifier {
   }) async {
     ollamaService.configure(url: url, model: model);
     await storage.saveOllamaConfig(url: ollamaService.baseUrl, model: model);
-    notifyListeners();
+    if (hasListeners) notifyListeners();
   }
 
   Future<void> pickAndExtractPdfs({bool allowMultiple = true}) async {

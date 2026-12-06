@@ -77,7 +77,11 @@ class WorkspaceStorage {
       return WorkspaceSnapshot.fromJson(decoded);
     } catch (error, stackTrace) {
       debugPrint('Folio & Thesis: saved workspace could not be decoded: $error\n$stackTrace');
-      return WorkspaceSnapshot.empty();
+      throw const FriendlyException(
+        title: 'Saved Workspace Needs Repair',
+        message: 'The saved research session could not be read, so it was not loaded.',
+        hint: 'Your new work can still be saved. If this keeps happening, clear the local session from Export & AI Provider.',
+      );
     }
   }
 
