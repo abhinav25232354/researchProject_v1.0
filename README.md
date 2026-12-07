@@ -17,6 +17,8 @@ Open **Export & AI Provider** in the app and paste your Gemini API key. The app 
 
 AI requests go from the app directly to the selected provider. A key bundled in a native app can be extracted; a key used by a website can be inspected by visitors and browser storage can be read. Use a trusted server-side proxy for public deployments. Some provider endpoints also require CORS support for browser requests. A Gemini chat subscription is separate from Gemini Developer API access, which may have separate usage limits and billing.
 
+Document categorization makes one AI request. Resource and citation enrichment is a separate, optional action in the taxonomy view; choosing **Resolve Resources & Citations** sends one request per sub-category, sequentially, to avoid a burst of provider requests.
+
 ## Build outputs
 
 On a machine with Flutter installed and platform tooling configured:

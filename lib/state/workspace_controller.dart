@@ -278,7 +278,7 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> categorizeAll() async {
-    if (documents.isEmpty) return;
+    if (documents.isEmpty || isCategorizing) return;
     isCategorizing = true;
     notifyListeners();
 
@@ -289,7 +289,6 @@ class WorkspaceController extends ChangeNotifier {
       isCategorizing = false;
       notifyListeners();
       await _persist();
-      await enrichAllPending();
     } catch (e, stackTrace) {
       isCategorizing = false;
       _logFailure('Document categorization', e, stackTrace);
@@ -299,6 +298,7 @@ class WorkspaceController extends ChangeNotifier {
 
   Future<void> enrichSubCategory(
       MainCategory category, SubCategory subCategory) async {
+    if (enrichingSubIds.contains(subCategory.id)) return;
     enrichingSubIds.add(subCategory.id);
     notifyListeners();
 
@@ -335,6 +335,7 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> enrichAllPending() async {
+    if (enrichingSubIds.isNotEmpty) return;
     final currentTax = taxonomy;
     if (currentTax == null) return;
     final pending = <({MainCategory cat, SubCategory sub})>[];
@@ -345,14 +346,8 @@ class WorkspaceController extends ChangeNotifier {
         }
       }
     }
-    for (var i = 0; i < pending.length; i += 2) {
-      final batch = pending.sublist(
-        i,
-        i + 2 > pending.length ? pending.length : i + 2,
-      );
-      await Future.wait(
-        batch.map((item) => enrichSubCategory(item.cat, item.sub)),
-      );
+    for (final item in pending) {
+      await enrichSubCategory(item.cat, item.sub);
     }
   }
 
@@ -374,7 +369,9 @@ class WorkspaceController extends ChangeNotifier {
     required String style,
     required int targetWords,
   }) async {
-    if (abstractDraftSourceText.trim().length < 40) return;
+    if (abstractDraftSourceText.trim().length < 40 || isGeneratingAbstract) {
+      return;
+    }
     isGeneratingAbstract = true;
     notifyListeners();
 
@@ -419,7 +416,9 @@ class WorkspaceController extends ChangeNotifier {
   }
 
   Future<void> runThesisAudit() async {
-    if (thesisSession.currentText.trim().length < 20) return;
+    if (thesisSession.currentText.trim().length < 20 || isAuditingThesis) {
+      return;
+    }
     isAuditingThesis = true;
     notifyListeners();
 
